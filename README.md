@@ -1,0 +1,88 @@
+# Pramana
+
+**A source-verified Ayurveda clinical copilot built on AyurParam.**
+Submission for *AyushTech Innovate: National Open Ayurveda AI Challenge* (Techfest 2026-27, IIT Bombay × Ministry of Ayush × AIIA).
+
+Pramana answers only from classical texts. Every sentence must cite a retrieved verse, every citation is checked, and a rule-based Safety Guard removes contraindicated suggestions before the user sees them.
+
+> ⚠️ **Status: scaffold.** `data/corpus/sample_verses.jsonl` holds *sample paraphrases*, not authentic verses, and all safety rules are unreviewed drafts. Not for clinical use.
+
+## How it works
+
+```
+question ─► Safety Guard (red flags) ─► BM25 retrieval ─► abstain if low confidence
+        ─► AyurParam generates with [cite:ID] tags ─► claim-level Verifier
+        ─► Safety Guard (contraindications: pregnancy, age, Ritu, herb–drug) ─► cited answer
+```
+
+| Module | File | Role |
+|---|---|---|
+| Corpus | `backend/pramana/corpus.py` | Loads verse-level JSONL; corpus hash = version |
+| Retriever | `backend/pramana/retriever.py` | BM25 with IAST diacritic folding (dense + KG planned) |
+| LLM | `backend/pramana/llm.py` | AyurParam via Transformers (4-bit) or Ollama; `mock` for dev |
+| Verifier | `backend/pramana/verifier.py` | Splits claims; rejects uncited, invented or unsupported citations |
+| Safety | `backend/pramana/safety.py` + `data/safety_rules.yaml` | Deterministic block / warn / refer rules |
+| Pipeline | `backend/pramana/pipeline.py` | Orchestration + timings |
+| API | `backend/pramana/main.py` | FastAPI: `/api/query`, `/api/search`, `/api/verses/{id}`, `/api/health` |
+| UI | `frontend/index.html` | Query form, patient context, claim chips, citation cards |
+
+## Quick start (no GPU needed)
+
+```bash
+cd backend
+py -3.12 -m venv .venv
+.venv/Scripts/python -m pip install -r requirements.txt
+.venv/Scripts/python -m pytest
+.venv/Scripts/python -m uvicorn pramana.main:app --reload --port 8000
+```
+Open http://localhost:8000. On Linux or macOS, use `.venv/bin/python` instead.
+
+## Running AyurParam
+
+Model: [`bharatgenai/AyurParam`](https://huggingface.co/bharatgenai/AyurParam), 2.86B params, custom model code (`trust_remote_code`), weights stored as FP32 (~11.5 GB download). The Hugging Face metadata says Apache-2.0 but the README badge says CC-BY-4.0, so cite both in reports.
+
+**Tested on an RTX 3050 6 GB laptop (Windows 11):** loads in ~30 s in 4-bit NF4, 3.0 GiB VRAM (4.9 GiB peak), ~6 tok/s, ~8–20 s per answer.
+
+```bash
+cd backend
+bash scripts/install_torch_cuda.sh                 # resumable + sha256-verified CUDA PyTorch
+.venv/Scripts/python -m pip install -r requirements-gpu.txt
+# Download the pinned weights into models/AyurParam (see below), then:
+.venv/Scripts/python scripts/smoke_ayurparam.py   # load + VRAM + speed check
+```
+Create `pramana/.env` with `LLM_BACKEND=transformers`. When `models/AyurParam/` exists it is used automatically; otherwise the model is pulled from the Hub.
+
+**Weights:** download revision `27c69eeef492bbc9e2c0048fc1e95959ffc0820e` of the repo files into `models/AyurParam/` (gitignored), and check the `.safetensors` SHA-256 hashes against the Hub's LFS metadata.
+
+**Windows gotchas (all hit and fixed during setup):**
+- `pip install torch` without the CUDA index pulls a **CPU-only** build. Use the script.
+- **Smart App Control / Application Control** blocks some fresh native binaries: torch 2.11 DLLs, and numpy 2.5's `random/_sfc64`. The numpy block silently breaks `torch._dynamo` (`cannot import name 'NP_SUPPORTED_MODULES'`). Pinned: torch 2.14.1+cu130, numpy 2.2.6.
+- transformers is pinned to 4.53.x, the version AyurParam's custom code targets.
+
+**Prompting lessons (2.9B model):** use the native `<context> … <user> question <assistant>` format. Instructions placed in the prompt get echoed back, and long passage IDs get mangled or invented. So passages are labelled with numbers placed *after* each passage, and grounding is enforced after generation by the verifier (with post-hoc attribution) and the safety guard, not by the prompt.
+
+**Ollama** (`LLM_BACKEND=ollama`) is wired up but untested: llama.cpp doesn't support the custom `parambharatgen` architecture yet.
+
+## Adding real texts
+Ayurveda team: start with [docs/AYURVEDA_TEAM_TASKS.md](docs/AYURVEDA_TEAM_TASKS.md).
+
+1. Fill `data/templates/verses_template.csv` in Excel or Sheets, then convert it:
+   `.venv/Scripts/python scripts/csv_to_jsonl.py ../data/templates/verses.csv ../data/corpus/verses.jsonl`
+   (or write JSONL directly; schema: `backend/pramana/models.py::Verse`).
+2. Record the edition and licence in `data/LINEAGE.md`.
+3. The Ayurveda lead checks each verse and sets `verified: true`.
+4. Point `CORPUS_PATH` at the file.
+
+## Roadmap
+- [ ] Authentic verse corpus for 2–3 disease areas (Amavata, Prameha, Amlapitta)
+- [ ] Dense retrieval (Qdrant) + cross-encoder reranker + Neo4j knowledge graph
+- [ ] NLI entailment scorer in place of lexical overlap (`verifier.SupportScorer`)
+- [ ] Samprapti graph agent + interactive graph view
+- [ ] Hindi and regional-language input/output (IndicTrans2), voice intake
+- [ ] NAMASTE / ICD-11 TM2 code suggestions
+- [ ] Evaluation harness: Recall@k, citation precision, hallucination rate before/after the verifier, safety recall
+
+## Licence
+MIT. See [LICENSE](LICENSE).
+
+*Pramana is decision support for qualified practitioners and does not replace clinical judgement.*

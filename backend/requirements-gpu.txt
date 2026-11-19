@@ -1,0 +1,16 @@
+# Needed only for LLM_BACKEND=transformers (running AyurParam locally).
+#
+# 1) Install a CUDA build of PyTorch FIRST (otherwise pip pulls the CPU-only build):
+#      pip install "torch==2.14.1+cu130" --index-url https://download.pytorch.org/whl/cu130
+#    (needs an NVIDIA driver supporting CUDA >= 13.0; for older drivers use the cu128 index)
+# 2) Then: pip install -r requirements-gpu.txt
+-r requirements.txt
+# AyurParam's custom model code was written against transformers 4.53.x.
+transformers>=4.53,<4.54
+accelerate>=1.0
+bitsandbytes>=0.45
+safetensors>=0.4
+sentencepiece
+# numpy 2.5.x's random/_sfc64 extension is blocked by Windows Smart App Control, which silently
+# breaks torch._dynamo ("cannot import name NP_SUPPORTED_MODULES"). 2.2.6 loads fine.
+numpy==2.2.6

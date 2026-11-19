@@ -1,0 +1,183 @@
+Vol. I (1907)   line      1  SU   1    49 paras  SKIPPED (boundary uncertain)  the origin of the Ayurveda
+Vol. I (1907)   line   4411  SU   2     9 paras  (no title found)
+Vol. I (1907)   line   4571  SU   3     9 paras  the Classification of tlie Ayurveda
+Vol. I (1907)   line   4966  SU   4     8 paras  General Explanations
+Vol. I (1907)   line   5051  SU   5    18 paras  Preliminarv nieasiues
+Vol. I (1907)   line   5358  SU   6    35 paras  SKIPPED (boundary uncertain)  the characteristic features of the seasons and their influence on health and drugs
+Vol. I (1907)   line   5749  SU   7    21 paras  (no title found)
+Vol. I (1907)   line   6010  SU   8    15 paras  Surgical|Instruments
+Vol. I (1907)   line   6235  SU   9     3 paras  Instructions in Surgical operations
+Vol. I (1907)   line   6313  SU  10     8 paras  SKIPPED (boundary uncertain)  the essential qualifications of a physician
+Vol. I (1907)   line   6445  SU  11    24 paras  the Pharmacv of AlkaHs
+Vol. I (1907)   line   6785  SU  12    23 paras  SKIPPED (boundary uncertain)  Cauteries and the rules to be observed in their use
+Vol. I (1907)   line   7113  SU  13    23 paras  Leeches and of how and which to use
+Vol. I (1907)   line   7383  SU  14    40 paras  Blood
+Vol. I (1907)   line   7855  SU  15     1 paras  the Development and Non-development of the humoral constituenls of the bodv
+Vol. I (1907)   line   8590  SU  16    31 paras  the Piercing and Bandaging of t .-lobes
+Vol. I (1907)   line   9101  SU  17    18 paras  (no title found)
+Vol. I (1907)   line   9341  SU  18    44 paras  the dressing and bandaging of ulcers
+Vol. I (1907)   line   9817  SU  19    24 paras  the nursing or management of an ulcer-patient
+Vol. I (1907)   line  10058  SU  20    30 paras  (no title found)
+Vol. I (1907)   line  10429  SU  21    54 paras  (no title found)
+Vol. I (1907)   line  11027  SU  22    22 paras  (no title found)
+Vol. I (1907)   line  11287  SU  23    19 paras  the prognosis of ulcers
+Vol. I (1907)   line  11553  SU  24    32 paras  the classification of diseases according to their specific nature
+Vol. I (1907)   line  11897  SU  25    25 paras  (no title found)
+Vol. I (1907)   line  12193  SU  26    22 paras  exploration of spHnters
+Vol. I (1907)   line  12494  SU  27    28 paras  extraction nf Shalvam
+Vol. I (1907)   line  12817  SU  28    10 paras  the favourable and unfavourable prognosis of ulcers
+Vol. I (1907)   line  12946  SU  29    37 paras  favourable or unfavourable prognosis from messengers, birds, omens etc
+Vol. I (1907)   line  13415  SU  30     9 paras  prognosis from the perverted functions of the live sense ortrans
+Vol. I (1907)   line  13544  SU  31    13 paras  prognosis from perverted features
+Vol. I (1907)   line  13714  SU  32    10 paras  the prognosis based on perversion of the natural appearances of the body
+Vol. I (1907)   line  13874  SU  33    12 paras  incurable diseases
+Vol. I (1907)   line  14031  SU  34    17 paras  preserving the life of a king whose soldiers are on march
+Vol. I (1907)   line  14199  SU  35    61 paras  clinical oliservalions
+Vol. I (1907)   line  14913  SU  36    26 paras  SKIPPED (boundary uncertain)  miscellaneous remedies for inflammatory swellings
+Vol. I (1907)   line  15141  SU  37    18 paras  the Classification of grounds for the culture of medicinal plants and herhs, etc
+Vol. I (1907)   line  15343  SU  38    67 paras  the classification of drugs according to their therapeutical use
+Vol. I (1907)   line  15920  SU  39    13 paras  SKIPPED (boundary uncertain)  drugs of cleansing (corrective
+Vol. I (1907)   line  16112  SU  40    19 paras  drugs and their flavours, virtues, and digestive (chemical
+Vol. I (1907)   line  16469  SU  41    17 paras  specific properties of drugs
+Vol. I (1907)   line  16698  SU  42     1 paras  the specific properties of flavours
+Vol. I (1907)   line  17277  SU  44    47 paras  the choice of purgatives
+Vol. I (1907)   line  17888  SU  45   120 paras  liquids
+Vol. I (1907)   line  19662  SU  46   241 paras  Food and Drink
+Vol. II (1911)  line   2216  NI   2    29 paras  SKIPPED (boundary uncertain)  the Nidanam of piles
+Vol. II (1911)  line   3168  NI   3    11 paras  the Nidanani of urinary calculi
+Vol. II (1911)  line   3406  NI   4     6 paras  the Nidanani of Fistula in ano (Bhagandaram)
+Vol. II (1911)  line   3547  NI   5    12 paras  the Nidanam of cutaneous afTections (Kushtham)
+Vol. II (1911)  line   3876  NI   6    13 paras  the Nidanam of Prameha
+Vol. II (1911)  line   4180  NI   7     7 paras  the Nidanam of Udaram
+Vol. II (1911)  line   4373  NI   8     6 paras  Niddnam of difficult labour and false presentations
+Vol. II (1911)  line   4620  NI   9    12 paras  (no title found)
+Vol. II (1911)  line   4864  NI  10    11 paras  the oetiology and symptoms of Erysipelas, Sinus and mammary abscesses
+Vol. II (1911)  line   5089  NI  11    11 paras  the Nidanam of Granlhi, Scrofula, etc
+Vol. II (1911)  line   5338  NI  12     8 paras  the Nidanam of scrotal tumours, hernia, Upadans'am and elephansiasis
+Vol. II (1911)  line   5557  NI  13     5 paras  the Nidanani of minor ailments
+Vol. II (1911)  line   5912  NI  14     5 paras  Nidanam of different types of S'ukadohsa
+Vol. II (1911)  line   6023  NI  15     9 paras  the Nidanam of dislocations and fractures
+Vol. II (1911)  line   6175  NI  16    17 paras  the Nidanam of the diseases of the mouth
+Vol. II (1911)  line   6638  SA   1    11 paras  the science of Being in general
+Vol. II (1911)  line   6997  SA   2    14 paras  the purification of sperm and ovum
+Vol. II (1911)  line   7486  SA   3    15 paras  the generation and pregnancy
+Vol. II (1911)  line   7887  SA   4    35 paras  fcetal development etc
+Vol. II (1911)  line   8520  SA   5    30 paras  the anatomy of the human body
+Vol. II (1911)  line   9125  SA   6    28 paras  Marmas
+Vol. II (1911)  line   9906  SA   7    13 paras  the description and classificrition of S'irds (vessels)
+Vol. II (1911)  line  10180  SA   8    17 paras  (no title found)
+Vol. II (1911)  line  10607  SA   9     8 paras  the descriptions of the arteries, ciicts ard nerve?
+Vol. II (1911)  line  10889  SA  10    43 paras  the nursing and management etc
+Vol. II (1911)  line  11853  CI   1    36 paras  the treatment of the two kinds of ulcer
+Vol. II (1911)  line  12908  CI   2    20 paras  the treatment of Sadyo-vrana (traumatic sores)
+Vol. II (1911)  line  13470  CI   3    15 paras  the medical treatment of fractures and dislocations
+Vol. II (1911)  line  13874  CI   4    12 paras  the treatment of Vata-\ yadhi
+Vol. II (1911)  line  14190  CI   5    29 paras  the medical treatment of Maha-Vaia-Vyadhi
+Vol. II (1911)  line  14992  CI   6    13 paras  the medical treatment of Ars'as
+Vol. II (1911)  line  15518  CI   7    10 paras  the treatment of Urinary calculus
+Vol. II (1911)  line  15893  CI   8     9 paras  the treatment of Bhagandara
+Vol. II (1911)  line  16199  CI   9    24 paras  the medical treatment of Kushtha
+Vol. II (1911)  line  16857  CI  10    12 paras  the medical treatment of Maha-Kushtha
+Vol. II (1911)  line  17253  CI  11    10 paras  the medical treatment of Prameha
+Vol. II (1911)  line  17529  CI  12     8 paras  the medical treatment of Prameha-Pidaka
+Vol. II (1911)  line  17799  CI  13     7 paras  the treatment of Madhu-Meha
+Vol. II (1911)  line  18021  CI  14    18 paras  the treatment of Udara
+Vol. II (1911)  line  18510  CI  15     9 paras  the medical treatment of Mudhagarbha
+Vol. II (1911)  line  18828  CI  16    11 paras  the treatment of abscess
+Vol. II (1911)  line  19075  CI  17    13 paras  the treatment of erysipelas, sinus and the diseases of the mammary glands
+Vol. II (1911)  line  19433  CI  18    16 paras  the medical treatment of Glands, Scrofula, Tumour and Goitre
+Vol. II (1911)  line  19955  CI  19    21 paras  (no title found)
+Vol. II (1911)  line  20408  CI  20    13 paras  the treatment of niinor ailments
+Vol. II (1911)  line  20793  CI  21     5 paras  (no title found)
+Vol. II (1911)  line  20926  CI  22    16 paras  the medical treatment of the diseasas of the moMth
+Vol. II (1911)  line  21449  CI  23    10 paras  the medical treatment of S'opha
+Vol. II (1911)  line  21658  CI  24    36 paras  the rules of Hygiene and the prophylactic measures in general
+Vol. II (1911)  line  22593  CI  25    14 paras  the treatment of a variety of diseases
+Vol. II (1911)  line  22862  CI  26    10 paras  the treatment of the viiile impotency
+Vol. II (1911)  line  23070  CI  27     8 paras  (no title found)
+Vol. II (1911)  line  23328  CI  28    14 paras  elixirs and remedial agents for improving the memory and intellect and increasing longevity
+Vol. II (1911)  line  23639  CI  29    11 paras  SKIPPED (boundary uncertain)  the Prophylactic elixirs for the innate maladies
+Vol. II (1911)  line  24000  CI  30     8 paras  the tonic remedies which have the power of removing the mental and physical dis'resses
+Vol. II (1911)  line  24268  CI  31    15 paras  the treatment of the diseases where oleaginous medicines are useful
+Vol. II (1911)  line  24760  CI  32    10 paras  the applications of Sveda
+Vol. II (1911)  line  25055  CI  33    19 paras  the treatment of diseases amenable to the use of emetics and purgatives
+Vol. II (1911)  line  25553  CI  34    18 paras  the treatment of the disorders resulting from an injudicious use of purgatives and emetics
+Vol. II (1911)  line  26072  CI  35    12 paras  the dimensions, classifications ai.d therapeutical applications of a Netra and a Vasti
+Vol. II (1911)  line  26427  CI  36    15 paras  the medical treatment of the diseases consequent on the injudicious applications of a Vasti
+Vol. II (1911)  line  26763  CI  37    31 paras  the Anavasana-vasti and the ULtaravasti
+Vol. II (1911)  line  28344  CI  39    13 paras  (no title found)
+Vol. II (1911)  line  28591  CI  40    41 paras  the inhalation of medicinal fumes, snuffs, and gargles
+Vol. II (1911)  line  29388  KA   1    20 paras  the mode oi protecting food and drink (from the effect^ of poison)
+Vol. II (1911)  line  29857  KA   2    17 paras  the Sth^vara and jangama poisons
+Vol. II (1911)  line  30245  KA   3    13 paras  animal poisons
+Vol. II (1911)  line  30574  KA   4    26 paras  the specific features of the poison of a snakebite
+Vol. II (1911)  line  31074  KA   5    24 paras  (no title found)
+Vol. II (1911)  line  31596  KA   6     7 paras  the symptoms and treatments of rat-poison
+Vol. II (1911)  line  31973  KA   7     8 paras  the sounds of medicated drums, etc
+Vol. II (1911)  line  32164  KA   8    44 paras  the measures to be adopted in the case of an insect-bite
+Vol. III (1916) line    917  UT   1    13 paras  the diseases, viz
+Vol. III (1916) line   1211  UT   2     2 paras  the pathology of the diseases peculiar to the Sandhi (unions
+Vol. III (1916) line   1311  UT   3     7 paras  the pathology of the diseases of the eye-lids
+Vol. III (1916) line   1453  UT   4     3 paras  the pathology of the diseases of the Sceloretic region of the eye
+Vol. III (1916) line   1511  UT   5     3 paras  the pathology of the diseases of the black part of the eye
+Vol. III (1916) line   1581  UT   6     9 paras  the diseases affecting the eye as a whole
+Vol. III (1916) line   1766  UT   7    15 paras  the pathology of the diseases peculiar to the pupil of the eye
+Vol. III (1916) line   2041  UT   8     4 paras  the classification of eye-diseases according to the different modes of treatment
+Vol. III (1916) line   2120  UT   9     3 paras  the medical treatment of Vataja Abhishyanda
+Vol. III (1916) line   2278  UT  10     7 paras  of the curative treatment of Pittabhishyanda
+Vol. III (1916) line   2403  UT  11     6 paras  the curative treatment of S'leshmabhishyanda
+Vol. III (1916) line   2555  UT  12    18 paras  (no title found)
+Vol. III (1916) line   2912  UT  13     3 paras  the curative treatment of (eye-
+Vol. III (1916) line   3012  UT  14     4 paras  the curative treatment of (eye-
+Vol. III (1916) line   3091  UT  15     6 paras  the remedies of eye-diseases requiring excisions or surgical operation
+Vol. III (1916) line   3275  UT  16     2 paras  the remedies of Pakshma-kopa
+Vol. III (1916) line   3335  UT  17    28 paras  the curative measures of the diseases of the Drishti (pupil)
+Vol. III (1916) line   4077  UT  18    31 paras  the preparations and uses of the medicinal measures to be used in different ocular affections
+Vol. III (1916) line   4816  UT  19     9 paras  the medical treatment to be adopted in cases of hurt or injury to the eye
+Vol. III (1916) line   4977  UT  20     6 paras  the causes and symptoms of the diseases peculiar to the ear
+Vol. III (1916) line   5102  UT  21    20 paras  the treatment of the diseases peculiar to the ear
+Vol. III (1916) line   5475  UT   2     6 paras  the causes and symptoms of the diseases of the nose
+Vol. III (1916) line   5600  UT  23     2 paras  the treatment of the diseases of the nose
+Vol. III (1916) line   5704  UT  24    13 paras  the (symptoms and
+Vol. III (1916) line   5987  UT  25     4 paras  the symptoms of the diseases of the head
+Vol. III (1916) line   6116  UT  26     8 paras  SKIPPED (boundary uncertain)  the treatment of the diseases of the head
+Vol. III (1916) line   6381  UT  27     9 paras  the specific features of an attack by the nine (malignant
+Vol. III (1916) line   6529  UT  28     5 paras  the Therapeutics of Skanda-Graha
+Vol. III (1916) line   6608  UT  29     1 paras  the Therapeutics of an attack by Skandapasmdra
+Vol. III (1916) line   6660  UT  30     1 paras  the treatment of (an attack
+Vol. III (1916) line   6720  UT  31     2 paras  the Therapeutics of an attack by Revati
+Vol. III (1916) line   6776  UT  32     4 paras  the medical treatment (of an attack
+Vol. III (1916) line   6833  UT  33     1 paras  (no title found)
+Vol. III (1916) line   6888  UT  34     1 paras  the medical treatment of (an attack by
+Vol. III (1916) line   6927  UT  35     3 paras  the medical treatment of (an attack by
+Vol. III (1916) line   6966  UT  36     1 paras  the medical Uealment of (an attack by
+Vol. III (1916) line   7015  UT  37     2 paras  SKIPPED (boundary uncertain)  the origin of the Grahas
+Vol. III (1916) line   7131  UT  38     8 paras  the therapeutics of the female organ o generation
+Vol. III (1916) line   7332  UT  39    44 paras  the (symptoms and
+Vol. III (1916) line   9128  UT  40    35 paras  the (symptoms
+Vol. III (1916) line  10145  UT  41    13 paras  the (symptoms and
+Vol. III (1916) line  10509  UT  42    33 paras  the medical treatment of Gulma
+Vol. III (1916) line  11301  UT  43     7 paras  the (symptoms and
+Vol. III (1916) line  11446  UT  44    15 paras  the (symptoms and
+Vol. III (1916) line  11764  UT  45     8 paras  (the symptoms and
+Vol. III (1916) line  12077  UT  46     6 paras  the (symptoms and
+Vol. III (1916) line  12436  UT  47    11 paras  SKIPPED (boundary uncertain)  the (symptoms and
+Vol. III (1916) line  12759  UT  48     4 paras  the (symptoms and
+Vol. III (1916) line  13021  UT  49     5 paras  the (symptoms and
+Vol. III (1916) line  13229  UT  50    10 paras  the (symptoms and
+Vol. III (1916) line  13422  UT  51    17 paras  (no title found)
+Vol. III (1916) line  13722  UT  52    10 paras  the (symptoms and
+Vol. III (1916) line  14084  UT  53     5 paras  the (symptoms and
+Vol. III (1916) line  14212  UT  54     8 paras  the (symptoms and
+Vol. III (1916) line  14453  UT  55    17 paras  the (symptoms and
+Vol. III (1916) line  14789  UT  56     8 paras  the (symptoms and
+Vol. III (1916) line  14993  UT  57     5 paras  the (symptoms and
+Vol. III (1916) line  15159  UT  58    17 paras  the (symptoms and
+Vol. III (1916) line  15488  UT  59     7 paras  the (symptoms and
+Vol. III (1916) line  15652  UT  60    12 paras  the (symptoms and
+Vol. III (1916) line  15979  UT  61     8 paras  (no title found)
+Vol. III (1916) line  16199  UT  62    12 paras  the (symptoms and
+Vol. III (1916) line  16394  UT  63     7 paras  the different combinations of the (six
+Vol. III (1916) line  16554  UT  64    18 paras  the Rules of Hygiene
+Vol. III (1916) line  16963  UT  65    32 paras  (no title found)
+Vol. III (1916) line  17300  UT  66     5 paras  and

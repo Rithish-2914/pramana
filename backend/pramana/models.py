@@ -1,0 +1,86 @@
+"""API and domain schemas."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+Mode = Literal["clinical", "study", "public"]
+Severity = Literal["block", "warn", "refer", "info"]
+ClaimStatus = Literal["supported", "unverified", "invalid_citation", "uncited"]
+
+
+class PatientContext(BaseModel):
+    age: int | None = Field(default=None, ge=0, le=130)
+    pregnant: bool = False
+    season: str | None = Field(default=None, description="Ritu, e.g. varsha, grishma, hemanta")
+    medications: list[str] = Field(default_factory=list, description="Current (incl. allopathic) medicines")
+
+
+class QueryRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=2000)
+    mode: Mode = "clinical"
+    patient: PatientContext = Field(default_factory=PatientContext)
+
+
+class Verse(BaseModel):
+    """One retrievable unit of the classical corpus, ideally a single verse."""
+
+    id: str
+    text_name: str
+    sthana: str = ""
+    adhyaya: str = ""
+    verse: str = ""
+    sanskrit: str = ""
+    iast: str = ""
+    translation: str
+    tags: list[str] = Field(default_factory=list)
+    source_edition: str = ""
+    license: str = ""
+    verified: bool = False
+
+    def reference(self) -> str:
+        parts = [self.text_name, self.sthana, self.adhyaya, self.verse]
+        return " · ".join(p for p in parts if p)
+
+    def search_text(self) -> str:
+        return " ".join([self.text_name, self.translation, self.iast, self.sanskrit, " ".join(self.tags)])
+
+
+class Citation(BaseModel):
+    number: int
+    score: float
+    reference: str
+    verse: Verse
+
+
+class Claim(BaseModel):
+    text: str
+    citations: list[str] = Field(default_factory=list)
+    status: ClaimStatus
+    support_score: float = 0.0
+    blocked: bool = False
+    attributed: bool = False  # citation added post hoc by the verifier, not by the model
+
+
+class SafetyAlert(BaseModel):
+    rule_id: str
+    severity: Severity
+    message: str
+    source: str = ""
+    reviewed: bool = False
+    matched: list[str] = Field(default_factory=list)
+
+
+class QueryResponse(BaseModel):
+    answer: str
+    abstained: bool
+    abstain_reason: str | None = None
+    claims: list[Claim]
+    citations: list[Citation]
+    safety_alerts: list[SafetyAlert]
+    disclaimer: str
+    llm_backend: str
+    corpus_version: str
+    timings_ms: dict[str, float]

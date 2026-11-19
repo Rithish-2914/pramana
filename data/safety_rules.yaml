@@ -1,0 +1,101 @@
+# Pramana Safety Guard rules.
+#
+# STATUS: DRAFT. Every rule below is a placeholder and needs review. The Ayurveda lead must
+# check each rule, add its classical or modern source, and set `reviewed_by`.
+# The UI flags unreviewed rules.
+#
+# Schema:
+#   id:        unique id
+#   severity:  block | warn | refer | info
+#                block -> matching claims are removed from the answer
+#                refer -> red flag; in public mode the system stops and refers the user to care
+#   scope:     answer (default; scans question + generated claims) | question (question only)
+#   when:      optional patient-context conditions, all of which must hold:
+#                pregnant: true|false, min_age, max_age, seasons: [..], medications_any: [..], modes: [..]
+#   triggers:  terms whose presence (word-prefix match, diacritics folded) fires the rule
+#   source:    citation for the rule
+#   reviewed_by: name of the Ayurveda reviewer (null until reviewed)
+
+rules:
+  - id: PREG-SHODHANA-001
+    severity: block
+    when: { pregnant: true }
+    triggers: [virechana, vamana, basti, nasya, raktamokshana, purgat, emesis, tikshna]
+    message: >
+      Strong Shodhana procedures and Tikshna drugs are contraindicated in pregnancy (Garbhini).
+      These suggestions have been withheld. Refer to Garbhini Paricharya.
+    source: "TBD (Garbhini Paricharya, Sushruta/Charaka Sharira Sthana)"
+    reviewed_by: null
+
+  - id: PED-SHODHANA-001
+    severity: warn
+    when: { max_age: 12 }
+    triggers: [virechana, vamana, basti, tikshna, langhana]
+    message: >
+      Paediatric patient: Shodhana, Langhana and Tikshna drugs need age-appropriate dosing
+      and direct Vaidya supervision (Kaumarabhritya).
+    source: "TBD"
+    reviewed_by: null
+
+  - id: GER-LANGHANA-001
+    severity: warn
+    when: { min_age: 70 }
+    triggers: [langhana, fasting, virechana, vamana]
+    message: >
+      Elderly patient: depleting therapies (Langhana, Shodhana) carry a higher risk of weakness
+      and dehydration. Assess Bala before applying them.
+    source: "TBD"
+    reviewed_by: null
+
+  - id: RITU-VARSHA-001
+    severity: info
+    when: { seasons: [varsha, monsoon, rainy] }
+    triggers: [heavy, curd, daytime sleep, cold food]
+    message: >
+      Current season is Varsha: Agni is weak. Heavy foods, curd and daytime sleep are generally avoided.
+    source: "TBD (Ritucharya)"
+    reviewed_by: null
+
+  - id: DDI-ANTICOAG-001
+    severity: warn
+    when: { medications_any: [warfarin, acenocoumarol, apixaban, rivaroxaban, dabigatran, clopidogrel, aspirin] }
+    triggers: [lasuna, garlic, haridra, turmeric, curcumin, guggulu, ginkgo]
+    message: >
+      Patient takes an anticoagulant/antiplatelet. Interactions with bleeding risk have been reported
+      for some of these herbs. Check the interaction literature and coordinate with the prescribing doctor.
+    source: "TBD (herb-drug interaction literature)"
+    reviewed_by: null
+
+  - id: DDI-ANTIDIABETIC-001
+    severity: warn
+    when: { medications_any: [metformin, insulin, glimepiride, gliclazide, glibenclamide, sitagliptin] }
+    triggers: [gudmar, gurmar, karela, bitter gourd, jamun, methi, fenugreek, vijaysar, prameha]
+    message: >
+      Patient takes antidiabetic medicine. Hypoglycaemic herbs may add to its effect.
+      Monitor blood glucose and coordinate with the prescribing doctor.
+    source: "TBD (herb-drug interaction literature)"
+    reviewed_by: null
+
+  - id: REDFLAG-001
+    severity: refer
+    scope: question
+    triggers:
+      - chest pain
+      - difficulty breathing
+      - breathlessness
+      - unconscious
+      - fainting
+      - seizure
+      - convulsion
+      - vomiting blood
+      - blood in vomit
+      - blood in stool
+      - severe bleeding
+      - stroke
+      - paralysis
+      - suicid
+      - self harm
+    message: >
+      Red-flag symptom detected. This needs urgent in-person medical evaluation; do not rely on this tool.
+    source: "General emergency triage"
+    reviewed_by: null

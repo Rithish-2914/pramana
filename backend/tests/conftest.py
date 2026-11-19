@@ -1,0 +1,16 @@
+import os
+
+import pytest
+
+os.environ["LLM_BACKEND"] = "mock"
+os.environ["REVIEW_PATH"] = "__no_reviews_in_tests__.csv"
+# Tests run against the small, stable sample corpus, not the real (growing) one.
+os.environ["CORPUS_PATH"] = str(__import__("pathlib").Path(__file__).resolve().parents[2] / "data" / "sample" / "sample_verses.jsonl")
+
+from pramana.config import Settings  # noqa: E402
+from pramana.pipeline import Pipeline  # noqa: E402
+
+
+@pytest.fixture(scope="session")
+def pipeline() -> Pipeline:
+    return Pipeline(Settings.from_env())

@@ -1,0 +1,115 @@
+"""End-to-end query pipeline: retrieve -> generate -> verify -> safety -> respond."""
+
+from __future__ import annotations
+
+import time
+
+from .config import Settings
+from .corpus import Corpus, load_corpus
+from .llm import LLM, build_llm
+from .models import Citation, QueryRequest, QueryResponse
+from .prompts import question_block, system_prompt
+from .retriever import BM25Retriever
+from .safety import SafetyGuard, load_rules
+from .verifier import Verifier, normalize_citations
+
+DISCLAIMERS = {
+    "clinical": "Decision support for qualified practitioners only. Verify every citation and apply clinical judgement.",
+    "study": "For academic study. Always read the cited passage in its full context.",
+    "public": "General wellness information only, not medical advice. Consult a qualified Vaidya or doctor before any treatment.",
+}
+
+NOT_FOUND = "Not found in the indexed classical texts."
+
+
+class Pipeline:
+    def __init__(self, settings: Settings, llm: LLM | None = None) -> None:
+        self.s = settings
+        self.corpus: Corpus = load_corpus(settings.corpus_path, reviews=settings.review_path)
+        self.retriever = BM25Retriever(self.corpus.searchable)
+        self.verifier = Verifier(threshold=settings.support_threshold,
+                                 attribute_uncited=settings.attribute_uncited)
+        self.safety = SafetyGuard(load_rules(settings.safety_rules_path))
+        self.llm = llm or build_llm(settings)
+
+    def _respond(self, req: QueryRequest, t: dict[str, float], **kw) -> QueryResponse:
+        kw.setdefault("claims", [])
+        kw.setdefault("citations", [])
+        kw.setdefault("safety_alerts", [])
+        return QueryResponse(
+            disclaimer=DISCLAIMERS[req.mode],
+            llm_backend=self.llm.name,
+            corpus_version=self.corpus.version,
+            timings_ms={k: round(v, 1) for k, v in t.items()},
+            **kw,
+        )
+
+    def run(self, req: QueryRequest) -> QueryResponse:
+        t: dict[str, float] = {}
+        start = time.perf_counter()
+
+        q_alerts = self.safety.check_question(req)
+        if req.mode == "public" and any(a.severity == "refer" for a in q_alerts):
+            t["total"] = (time.perf_counter() - start) * 1000
+            return self._respond(
+                req, t, answer="These symptoms need urgent medical attention. Please contact a doctor or emergency services now.",
+                abstained=True, abstain_reason="red_flag", safety_alerts=q_alerts,
+            )
+
+        t0 = time.perf_counter()
+        hits = self.retriever.search(req.question, self.s.top_k)
+        t["retrieve"] = (time.perf_counter() - t0) * 1000
+
+        if not hits or hits[0][1] < self.s.min_retrieval_score:
+            t["total"] = (time.perf_counter() - start) * 1000
+            return self._respond(req, t, answer=NOT_FOUND, abstained=True,
+                                 abstain_reason="low_retrieval_confidence", safety_alerts=q_alerts)
+
+        floor = hits[0][1] * self.s.relative_score_cutoff
+        hits = [(v, s) for v, s in hits if s >= floor]
+        verses = [v for v, _ in hits]
+        t0 = time.perf_counter()
+        raw = self.llm.generate(system_prompt(req), question_block(req), verses)
+        t["generate"] = (time.perf_counter() - t0) * 1000
+
+        t0 = time.perf_counter()
+        claims = [] if raw.strip().upper().startswith("NOT_FOUND") else self.verifier.verify(
+            normalize_citations(raw, verses), {v.id: v for v in verses})
+        a_alerts = self.safety.check_claims(req, claims)
+        t["verify_and_safety"] = (time.perf_counter() - t0) * 1000
+
+        shown = [c for c in claims if c.status == "supported" and not c.blocked]
+        # Number sources 1..n in order of first use in the visible answer.
+        number: dict[str, int] = {}
+        for c in shown:
+            for i in c.citations:
+                number.setdefault(i, len(number) + 1)
+        answer = " ".join(f"{c.text} " + "".join(f"[{number[i]}]" for i in c.citations) for c in shown).strip()
+        scores = {v.id: s for v, s in hits}
+        by_id = {v.id: v for v in verses}
+        citations = [
+            Citation(number=n, score=round(scores[i], 3), reference=by_id[i].reference(), verse=by_id[i])
+            for i, n in number.items()
+        ]
+
+        abstained = not shown
+        reason = None
+        if abstained:
+            reason = "blocked_by_safety" if any(c.blocked for c in claims) else "no_verified_claims"
+            # The model's text failed verification, but retrieval found relevant passages:
+            # show those (the classical text itself) instead of a bare "not found".
+            citations = [Citation(number=i, score=round(s, 3), reference=v.reference(), verse=v)
+                         for i, (v, s) in enumerate(hits[:3], start=1)]
+        t["total"] = (time.perf_counter() - start) * 1000
+        if abstained and citations:
+            answer = ("AyurParam's answer could not be verified against the classical texts, so it is not shown. "
+                      "The most relevant passages are listed below.")
+        return self._respond(
+            req, t,
+            answer=answer or NOT_FOUND,
+            abstained=abstained,
+            abstain_reason=reason,
+            claims=claims,
+            citations=citations,
+            safety_alerts=q_alerts + a_alerts,
+        )

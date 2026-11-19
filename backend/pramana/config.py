@@ -1,0 +1,93 @@
+"""Runtime settings, read from environment variables (see .env.example)."""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = ROOT / "data"
+FRONTEND_DIR = ROOT / "frontend"
+LOCAL_MODEL_DIR = ROOT / "models" / "AyurParam"
+
+
+def load_dotenv(path: Path = ROOT / ".env") -> None:
+    """Minimal KEY=VALUE loader. Real environment variables take precedence."""
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+def _env(name: str, default: str) -> str:
+    return os.getenv(name, default).strip()
+
+
+def _env_bool(name: str, default: bool) -> bool:
+    return _env(name, "1" if default else "0").lower() in {"1", "true", "yes", "on"}
+
+
+@dataclass(frozen=True)
+class Settings:
+    # LLM backend: "mock" (no GPU, for development/tests), "transformers", or "ollama".
+    llm_backend: str = "mock"
+    ayurparam_model_id: str = "bharatgenai/AyurParam"
+    ayurparam_load_4bit: bool = True
+    # AyurParam's native context-QA format from the model card. Instructions ({system}) are
+    # deliberately left out: the 2.9B model echoes them back instead of following them, so
+    # grounding is enforced by the verifier and safety guard rather than by prompting.
+    ayurparam_prompt_format: str = "<context> {context} <user> {question} <assistant>"
+    ayurparam_max_context: int = 2048
+    ayurparam_use_cache: bool = True
+    model_cache_dir: Path = ROOT / "models" / "hf"
+    ollama_url: str = "http://localhost:11434"
+    ollama_model: str = "ayurparam"
+    max_new_tokens: int = 256
+
+    # A JSONL file or a directory of them. Tests use data/sample/sample_verses.jsonl.
+    corpus_path: Path = DATA_DIR / "corpus"
+    # The Ayurveda lead's yes/fix/wrong decisions (scripts/export_review_sheet.py).
+    review_path: Path = DATA_DIR / "review" / "review_sheet.csv"
+    safety_rules_path: Path = DATA_DIR / "safety_rules.yaml"
+
+    top_k: int = 5
+    # Below this BM25 score for the best hit, the system abstains instead of answering.
+    min_retrieval_score: float = 2.0
+    # Drop passages scoring below this fraction of the best hit (keeps off-topic text out of context).
+    relative_score_cutoff: float = 0.5
+    # Fraction of a claim's content words that must appear in a cited verse.
+    support_threshold: float = 0.5
+    # Attach the best-supporting passage to sentences the model left uncited.
+    attribute_uncited: bool = True
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        load_dotenv()
+        d = cls()
+        # Prefer the locally downloaded, checksum-verified weights when present.
+        default_model = str(LOCAL_MODEL_DIR) if (LOCAL_MODEL_DIR / "config.json").exists() else d.ayurparam_model_id
+        return cls(
+            llm_backend=_env("LLM_BACKEND", d.llm_backend).lower(),
+            ayurparam_model_id=_env("AYURPARAM_MODEL_ID", default_model),
+            ayurparam_load_4bit=_env_bool("AYURPARAM_LOAD_4BIT", d.ayurparam_load_4bit),
+            ayurparam_prompt_format=os.getenv("AYURPARAM_PROMPT_FORMAT", d.ayurparam_prompt_format),
+            ayurparam_max_context=int(_env("AYURPARAM_MAX_CONTEXT", str(d.ayurparam_max_context))),
+            ayurparam_use_cache=_env_bool("AYURPARAM_USE_CACHE", d.ayurparam_use_cache),
+            model_cache_dir=Path(_env("MODEL_CACHE_DIR", str(d.model_cache_dir))),
+            ollama_url=_env("OLLAMA_URL", d.ollama_url),
+            ollama_model=_env("OLLAMA_MODEL", d.ollama_model),
+            max_new_tokens=int(_env("MAX_NEW_TOKENS", str(d.max_new_tokens))),
+            corpus_path=Path(_env("CORPUS_PATH", str(d.corpus_path))),
+            review_path=Path(_env("REVIEW_PATH", str(d.review_path))),
+            safety_rules_path=Path(_env("SAFETY_RULES_PATH", str(d.safety_rules_path))),
+            top_k=int(_env("TOP_K", str(d.top_k))),
+            min_retrieval_score=float(_env("MIN_RETRIEVAL_SCORE", str(d.min_retrieval_score))),
+            relative_score_cutoff=float(_env("RELATIVE_SCORE_CUTOFF", str(d.relative_score_cutoff))),
+            support_threshold=float(_env("SUPPORT_THRESHOLD", str(d.support_threshold))),
+            attribute_uncited=_env_bool("ATTRIBUTE_UNCITED", d.attribute_uncited),
+        )
