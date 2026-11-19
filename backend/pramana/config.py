@@ -58,8 +58,9 @@ class Settings:
     top_k: int = 5
     # Below this BM25 score for the best hit, the system abstains instead of answering.
     min_retrieval_score: float = 2.0
-    # "per_passage" (AyurParam answers from one passage at a time) or "single" (all passages at once).
-    generation_mode: str = "per_passage"
+    # "single" (all passages at once) or "per_passage" (one passage at a time). Measured on the
+    # pilot set: per_passage answered fewer questions (0.48 vs 0.52) and was 6x slower, so single.
+    generation_mode: str = "single"
     per_passage_count: int = 3
     per_passage_tokens: int = 96
     # "hybrid" (BM25 + multilingual dense, fused), "bm25", or "auto" (hybrid if transformers is installed).

@@ -44,6 +44,50 @@ def normalize_citations(text: str, verses: list[Verse]) -> str:
     return _BARE_ID_RE.sub(lambda m: f"[cite:{m.group(1)}]", text)
 
 
+# ── Deterministic checks that run on top of the NLI score ─────────────────────────────────
+# Each was added after a real failure on AyurParam output (pilot evaluation, 2026-11-19):
+#   "first three weeks of pregnancy" accepted against "first three months"   -> numbers/units
+#   "impotence, blindness, deafness, epilepsy, colic" accepted against a list
+#    without deafness, epilepsy or colic                                     -> list items
+#   a Hindi sentence scored by the English-only NLI model                     -> language
+_NUM_WORDS = {w: str(i) for i, w in enumerate(
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+    "fifteen sixteen seventeen eighteen nineteen twenty".split())}
+_NUM_WORDS.update({"thirty": "30", "forty": "40", "fifty": "50", "hundred": "100", "half": "0.5",
+                   "first": "1", "second": "2", "third": "3", "fourth": "4", "fifth": "5", "sixth": "6",
+                   "seventh": "7", "eighth": "8", "ninth": "9", "tenth": "10"})
+_UNIT_RE = re.compile(r"\b(\d+(?:\.\d+)?)\s+(day|week|month|year|hour|minute)s?\b")
+
+
+def _numbers_normalised(text: str) -> str:
+    return re.sub(r"\b(" + "|".join(_NUM_WORDS) + r")\b", lambda m: _NUM_WORDS[m.group(1)], text.lower())
+
+
+def numbers_consistent(claim: str, evidence: str) -> bool:
+    """Every number (and number + time unit) in the claim must also occur in the evidence."""
+    c, e = _numbers_normalised(claim), _numbers_normalised(evidence)
+    if not set(_UNIT_RE.findall(c)) <= set(_UNIT_RE.findall(e)):
+        return False
+    return set(re.findall(r"\b\d+(?:\.\d+)?\b", c)) <= set(re.findall(r"\b\d+(?:\.\d+)?\b", e))
+
+
+def list_items_consistent(claim: str, evidence: str, min_items: int = 3) -> bool:
+    """In an enumeration, every item must share a content word with the evidence."""
+    items = [i for i in re.split(r",|;|\band\b|\bor\b", claim) if i.strip()]
+    if len(items) < min_items:
+        return True
+    ev = set(tokenize(evidence))
+    return all(not set(tokenize(i)) or set(tokenize(i)) & ev for i in items)
+
+
+def is_english(text: str) -> bool:
+    return len(re.findall(r"[ऀ-ॿ]", text)) <= len(re.findall(r"[A-Za-z]", text))
+
+
+def consistent(claim: str, evidence: str) -> bool:
+    return is_english(claim) and numbers_consistent(claim, evidence) and list_items_consistent(claim, evidence)
+
+
 class SupportScorer(Protocol):
     def score(self, claim: str, evidence: str) -> float: ...
 
@@ -134,7 +178,8 @@ class Verifier:
 
     def _support(self, text: str, verse: Verse) -> float:
         cache = getattr(self, "_cache", {})
-        return max(cache[(text, e)] if (text, e) in cache else self.scorer.score(text, e)
+        return max((cache[(text, e)] if (text, e) in cache else self.scorer.score(text, e))
+                   if consistent(text, e) else 0.0
                    for e in self.evidence(verse))
 
     def _prefetch(self, texts: list[str], verses: list[Verse]) -> None:

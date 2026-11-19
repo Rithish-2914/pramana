@@ -94,3 +94,33 @@ def test_batch_scorer_called_once_per_answer():
 def test_multiple_citations_in_one_tag():
     claims = Verifier(0.5).verify("Ama combines with Vata [cite:V1, V2].", RETRIEVED)
     assert claims[0].status == "invalid_citation"  # V2 was never retrieved
+
+
+# Regression cases from the 2026-11-19 pilot evaluation (real AyurParam output).
+def test_number_unit_mismatch_rejected():
+    from pramana.verifier import numbers_consistent
+
+    ev = "During the first three months of pregnancy an enciente should partake of sweet, cool food."
+    assert not numbers_consistent("In the first three weeks of pregnancy eat light food.", ev)
+    assert numbers_consistent("In the first 3 months of pregnancy she should eat sweet food.", ev)
+    assert not numbers_consistent("Kapha causes twelve types of Prameha.", "Kapha causes ten types.")
+
+
+def test_list_with_invented_items_rejected():
+    from pramana.verifier import list_items_consistent
+
+    ev = ("Incompatible food is said to cause impotence, blindness, erysipelas (visarpa), ascites, "
+          "insanity (unmada), fainting and anaemia.")
+    assert not list_items_consistent(
+        "Incompatible food causes impotence, blindness, deafness, epilepsy, insanity and colic.", ev)
+    assert list_items_consistent("Incompatible food causes impotence, blindness, insanity and anaemia.", ev)
+
+
+def test_hindi_claim_never_supported():
+    class AlwaysYes:  # an NLI model that (wrongly) accepts everything
+        def score(self, claim, evidence):
+            return 1.0
+
+    claims = Verifier(0.5, AlwaysYes(), attribute_uncited=True).verify(
+        "मछली में प्रोटीन होते हैं जो दूध से भिन्न होते हैं [cite:V1].", RETRIEVED)
+    assert claims[0].status == "unverified"
