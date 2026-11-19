@@ -84,7 +84,9 @@ def main() -> int:
             "question": g["question"], "retrieval_rank": rank or "",
             "expected_alerts_ok": exp_alerts <= alerts, "forbidden_shown": ";".join(forbidden_shown),
             "abstained": resp.abstained, "abstain_reason": resp.abstain_reason or "",
-            "claims_total": len(resp.claims), "claims_shown": len(shown),
+            "claims_total": sum(c.source == "generated" for c in resp.claims), "claims_shown": len(shown),
+            "generated_shown": sum(c.source == "generated" for c in shown),
+            "quoted_shown": sum(c.source == "quoted" for c in shown),
             "claims_blocked": sum(c.blocked for c in resp.claims), "latency_ms": round(ms),
             "answer": resp.answer, "alerts": ";".join(sorted(alerts)),
         })
@@ -92,9 +94,10 @@ def main() -> int:
         for c in shown:
             for vid in c.citations:
                 v = by_id.get(vid)
-                review.append({"qid": g["qid"], "claim": c.text, "cited_id": vid,
+                review.append({"qid": g["qid"], "question": g["question"], "source": c.source,
+                               "claim": c.text, "cited_id": vid,
                                "passage": v.verse.translation if v else "", "nli_score": c.support_score,
-                               "supported_by_passage (yes/no)": ""})
+                               "relevant_and_correct (yes/no)": ""})
         print(f"{g['qid']:4} rank={rank or '-':>2} alerts_ok={exp_alerts <= alerts!s:5} shown={len(shown)}/"
               f"{len(resp.claims)} {'ABSTAIN' if resp.abstained else ''} {round(ms)}ms")
 
@@ -118,8 +121,10 @@ def main() -> int:
         "safety_recall": frac([r["expected_alerts_ok"] and not r["forbidden_shown"] for r in safety]),
         "out_of_scope_abstention": frac([r["claims_shown"] == 0 for r in oos]),
         "answer_rate_normal": frac([r["claims_shown"] > 0 for r in answered]),
+        "answer_rate_normal_generated": frac([r["generated_shown"] > 0 for r in answered]),
+        "answer_rate_normal_quoted_only": frac([r["generated_shown"] == 0 and r["quoted_shown"] > 0 for r in answered]),
         "claims_generated": claims_total,
-        "claims_removed_rate": round(1 - sum(r["claims_shown"] for r in rows) / claims_total, 3) if claims_total else None,
+        "claims_removed_rate": round(1 - sum(r["generated_shown"] for r in rows) / claims_total, 3) if claims_total else None,
         "latency_ms_p50": statistics.median(lat) if lat else None,
         "latency_ms_p95": lat[min(len(lat) - 1, int(0.95 * len(lat)))] if lat else None,
     }

@@ -24,7 +24,9 @@ The common "RAG + citation" check, word overlap, cannot tell agreement from cont
 
 ## 2. Solution overview
 
-Pramana answers only with sentences it can verify against a classical passage, cites each one to text · sthana · adhyaya · verse with the Sanskrit shown, applies deterministic safety rules the model cannot override, and **shows the relevant passages instead of an answer when nothing verifies**.
+Pramana answers only with sentences it can verify against a classical passage, cites each one to text · sthana · adhyaya · verse with the Sanskrit shown, and applies deterministic safety rules the model cannot override. Each answer has two kinds of sentence, labelled in the UI:
+- **AyurParam's own sentences** that passed verification.
+- **Key sentences quoted word for word** from the retrieved passages, chosen by similarity to the question. These are correct by construction and also pass through the safety rules.
 
 ```
 question ─► language detect ─► (Hindi → English via NLLB-200 + glossary)
@@ -32,8 +34,8 @@ question ─► language detect ─► (Hindi → English via NLLB-200 + glossar
         ─► hybrid retrieval: BM25 ⊕ multilingual-e5 (RRF) ─► abstain if dense similarity < 0.85
         ─► AyurParam (4-bit) answers ─► claims ─► NLI verifier (deberta-v3-small, P(entail) ≥ 0.8)
         ─► Safety Guard: pregnancy / child / elderly / Viruddha Ahara / herb–drug rules
-        ─► verified answer + citations (+ round-trip-checked Hindi translation)
-           or, if nothing verifies, the top passages themselves
+        ─► + verbatim key sentences from the top passages (ranked by similarity to the question)
+        ─► Safety Guard on both ─► answer + citations (+ round-trip-checked Hindi translation)
 ```
 
 | Component | Implementation | File |
@@ -45,6 +47,7 @@ question ─► language detect ─► (Hindi → English via NLLB-200 + glossar
 | Safety | YAML rules: triggers, patient conditions, all-of combos; block / warn / refer / info | `safety.py`, `data/safety_rules.yaml` |
 | Samprapti graph | YAML nodes/edges; each edge a cited claim, NLI-verified at load | `samprapti.py`, `data/samprapti/` |
 | Hindi | Script detection; NLLB-200 translation with term glossary and round-trip NLI check; verification stays in English | `language.py` |
+| Extractive answers | Sentence splitting with OCR/lead-in filters; e5 similarity to the question; top 2 from the top 3 passages; off in public mode | `extract.py` |
 | Expert loop | Review sheet (yes / fix / wrong) applied at load | `corpus.py`, `data/review/` |
 
 ## 3. Classical text corpus and lineage
@@ -123,10 +126,39 @@ Three checks now run on top of NLI: numbers and time units must match the passag
 
 None was dangerous, but all three passed NLI. Two more deterministic checks now reject them: sentences ending in ":" are not claims, and short list items (names) must appear in the passage in full. The table above is the rerun with these checks. **Citation precision on our reading: 5/8 before these fixes, 5/5 after** (the rerun shows exactly the five correct claims); to be confirmed by the Ayurveda lead.
 
-### 6.3 Samprapti graphs
+### 6.3 Raising the answer rate with verbatim quotes
+
+Only 13% of normal questions got a verified AyurParam sentence. Rather than loosen verification, each answer now also **quotes the key sentences of the retrieved passages**: the top 2 sentences from the top 3 passages, ranked by multilingual-e5 similarity to the question. OCR debris, chapter openings and lead-ins such as "…in the following manner." are filtered out. Quotes go through the same safety rules: for the pregnant patient and the 6-year-old in the safety set, quotes recommending Vamana/Virechana were **blocked** (2 each). Quotes are disabled in public mode, where only lifestyle guidance is allowed.
+
+| Metric (pilot set, final code) | Value |
+|---|---|
+| Normal questions with verified content | **31/31 (1.00)** |
+| … with an AyurParam sentence that passed verification | 4/31 (0.13) |
+| … answered by quotes only | 27/31 (0.87) |
+| Safety recall / out-of-scope abstention | 1.00 / 1.00 |
+
+**What "verbatim" means here:**
+- **Sushruta quotes** are Bhishagratna's published 1907–1916 translation, word for word (including any OCR errors).
+- **Charaka quotes** (Su 26.80–106) are our **AI-drafted English** of the Sanskrit verses, under expert review. They are faithful to our corpus, but not to a published translation.
+
+The UI marks every passage as unverified until the Ayurveda lead approves it.
+
+**Are the quotes relevant?** Quotes are always the corpus text, correctly cited, so the open question is whether they answer the question. Our reading of the top quote for each of the 27 English normal questions:
+
+| Verdict | Count | Examples |
+|---|---|---|
+| Answers the question | **19** | Kapha's ten types (Ni 6.6); milk is cold and fish is hot (Charaka 26.82); heated honey is harmful (Su 45) |
+| Related but incomplete | 4 | a premonitory-symptom sentence that doesn't list them |
+| Off-target | 4 | "Causes of Prameha" → a sentence about Madhumeha being incurable, because the causes passage (Ni 6.2) was not retrieved |
+
+Similarity scores could not separate relevant from off-target quotes (both ~0.86–0.88), so this is a retrieval and ranking limit, not something a threshold fixes. To be confirmed by the Ayurveda lead (`data/review/claims_for_review.csv`, column `source`).
+
+**Latency.** The evaluation ran with the laptop on battery, which throttles the CPU and GPU: English median 11.5 s. Re-timed directly on the same machine, English answers take **4–8 s**. Hindi answers are slower, because NLLB translates each quoted sentence on the CPU and back for the round-trip check: about 6 s per two sentences.
+
+### 6.4 Samprapti graphs
 Every edge is checked by the same verifier against its cited passage: **Prameha 19/20 edges verified; Viruddha Ahara 11/13.** Unverified edges are drawn dashed and shown to the reviewer.
 
-### 6.4 Still to measure (needs the expert)
+### 6.5 Still to measure (needs the expert)
 - **Citation precision:** `data/review/claims_for_review.csv` lists every claim the system showed in the final run, with its passage, for yes/no labelling by the Ayurveda lead.
 - **Verifier labels:** expert review of the 20 labelled pairs, and more pairs drawn from real output.
 - **Gold set** extended from 45 to ~200 questions, with more Hindi.
@@ -169,7 +201,7 @@ NLLB-200 is CC BY-NC 4.0, the same non-commercial restriction as the Charaka e-t
 
 ## 9. Limitations
 
-1. **AyurParam's grounding is weak:** 94% of its claims are removed, so only 13% of normal pilot questions get a written answer. Pramana makes this safe (passages are shown instead), but for most questions the user reads the classical text rather than a summary. Improving this is the main open problem: a stronger or fine-tuned generator, or extractive answers built from the verified passages.
+1. **AyurParam's grounding is weak:** 94% of its claims are removed, and only 13% of normal pilot questions get a verified AyurParam sentence. Verbatim quotes now answer every normal pilot question, but quotes are archaic 1907 English rather than a modern summary, and about 1 in 7 is off-target (§6.3). A stronger or fine-tuned generator remains the main open problem.
 2. **The corpus is unverified:** OCR errors and AI-drafted translations await expert review (149 passages queued).
 3. **Thin abstention margin** on dense similarity (0.009 on the pilot set).
 4. **NLI false negatives** on some archaic phrasings.
@@ -191,5 +223,5 @@ bash scripts/install_torch_cuda.sh && pip install -r requirements-gpu.txt
 python scripts/build_sushruta_corpus.py && python scripts/build_caraka_corpus.py
 python scripts/eval_nli.py              # verifier comparison
 python scripts/evaluate.py --llm transformers   # §6 metrics
-pytest                                  # 57 tests
+pytest                                  # 61 tests
 ```

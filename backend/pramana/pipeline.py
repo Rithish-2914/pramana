@@ -8,7 +8,7 @@ import time
 from .config import Settings
 from .corpus import Corpus, load_corpus
 from .llm import LLM, build_llm
-from .models import Citation, QueryRequest, QueryResponse
+from .models import Claim, Citation, QueryRequest, QueryResponse
 from .prompts import question_block, system_prompt
 from .retriever import BM25Retriever
 from .safety import SafetyGuard, load_rules
@@ -80,6 +80,9 @@ class Pipeline:
         self.corpus: Corpus = load_corpus(settings.corpus_path, reviews=settings.review_path)
         self.retriever = build_retriever(settings, self.corpus)
         self.retriever_name = type(self.retriever).__name__
+        from .extract import QuoteSelector
+
+        self.quotes = QuoteSelector(getattr(self.retriever, "dense", None), min_similarity=settings.quote_min_similarity)
         scorer, threshold = build_scorer(settings)
         self.scorer_name = type(scorer).__name__
         self.verifier = Verifier(threshold=threshold, scorer=scorer,
@@ -168,6 +171,15 @@ class Pipeline:
         return resp.model_copy(update={"language": "hi", "question_en": question_en, "answer_translated": answer_hi,
                                        "safety_alerts": alerts, "timings_ms": timings})
 
+    def _quotes(self, req: QueryRequest, verses: list) -> list[Claim]:
+        """Verbatim key sentences from the retrieved passages (not in public mode, where only
+        general lifestyle guidance is allowed and a quoted treatment could read as a prescription)."""
+        if not self.s.quotes_enabled or req.mode == "public":
+            return []
+        picked = self.quotes.select(req.question, verses[: self.s.quote_passages], k=self.s.quote_count)
+        return [Claim(text=s, citations=[v.id], status="supported", support_score=sc, source="quoted")
+                for s, v, sc in picked]
+
     def _run(self, req: QueryRequest) -> QueryResponse:
         t: dict[str, float] = {}
         start = time.perf_counter()
@@ -201,7 +213,8 @@ class Pipeline:
         t0 = time.perf_counter()
         claims = [] if raw.strip().upper().startswith("NOT_FOUND") else self.verifier.verify(
             normalize_citations(raw, verses), {v.id: v for v in verses})
-        a_alerts = self.safety.check_claims(req, claims)
+        claims += self._quotes(req, verses)
+        a_alerts = self.safety.check_claims(req, claims)   # quotes are safety-checked too
         t["verify_and_safety"] = (time.perf_counter() - t0) * 1000
 
         shown = [c for c in claims if c.status == "supported" and not c.blocked]
@@ -210,7 +223,8 @@ class Pipeline:
         for c in shown:
             for i in c.citations:
                 number.setdefault(i, len(number) + 1)
-        answer = " ".join(f"{c.text} " + "".join(f"[{number[i]}]" for i in c.citations) for c in shown).strip()
+        answer = " ".join((f"“{c.text}” " if c.source == "quoted" else f"{c.text} ")
+                          + "".join(f"[{number[i]}]" for i in c.citations) for c in shown).strip()
         scores = {v.id: s for v, s in hits}
         by_id = {v.id: v for v in verses}
         citations = [

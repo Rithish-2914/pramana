@@ -81,7 +81,7 @@ class NLLBTranslator:
         batch = tok(sentence, return_tensors="pt", truncation=True, max_length=256).to(self.device)
         with torch.no_grad():
             gen = model.generate(**batch, forced_bos_token_id=tok.convert_tokens_to_ids(NLLB_CODES[target]),
-                                 max_new_tokens=256, num_beams=4)
+                                 max_new_tokens=256, num_beams=2)  # 4 beams: ~2x slower on CPU
         return tok.decode(gen[0], skip_special_tokens=True).strip()
 
     def translate(self, text: str, target: str) -> str | None:

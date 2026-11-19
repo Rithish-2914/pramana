@@ -63,6 +63,8 @@ class Claim(BaseModel):
     support_score: float = 0.0
     blocked: bool = False
     attributed: bool = False  # citation added post hoc by the verifier, not by the model
+    # "generated": written by AyurParam and verified; "quoted": copied verbatim from the passage
+    source: Literal["generated", "quoted"] = "generated"
 
 
 class SafetyAlert(BaseModel):

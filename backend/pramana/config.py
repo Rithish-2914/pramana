@@ -63,6 +63,11 @@ class Settings:
     generation_mode: str = "single"
     # "nllb" (facebook/nllb-200-distilled-600M, hi<->en on the CPU) or "none".
     translator: str = "nllb"
+    # Extractive answers: verbatim sentences from the top passages, ranked by similarity to the question.
+    quotes_enabled: bool = True
+    quote_count: int = 2
+    quote_passages: int = 3
+    quote_min_similarity: float = 0.85
     per_passage_count: int = 3
     per_passage_tokens: int = 96
     # "hybrid" (BM25 + multilingual dense, fused), "bm25", or "auto" (hybrid if transformers is installed).
@@ -113,6 +118,10 @@ class Settings:
             retriever=_env("RETRIEVER", d.retriever).lower(),
             generation_mode=_env("GENERATION_MODE", d.generation_mode).lower(),
             translator=_env("TRANSLATOR", d.translator).lower(),
+            quotes_enabled=_env_bool("QUOTES_ENABLED", d.quotes_enabled),
+            quote_count=int(_env("QUOTE_COUNT", str(d.quote_count))),
+            quote_passages=int(_env("QUOTE_PASSAGES", str(d.quote_passages))),
+            quote_min_similarity=float(_env("QUOTE_MIN_SIMILARITY", str(d.quote_min_similarity))),
             per_passage_count=int(_env("PER_PASSAGE_COUNT", str(d.per_passage_count))),
             per_passage_tokens=int(_env("PER_PASSAGE_TOKENS", str(d.per_passage_tokens))),
             embed_model_id=_env("EMBED_MODEL_ID", d.embed_model_id),

@@ -158,10 +158,14 @@ function render(r) {
     html += "<h2>Answer</h2>";
   }
   html += `<div class="answer">${cite(r.answer)}</div>`;
+  if (r.claims.some((c) => c.source === "quoted" && !c.blocked))
+    html += `<div class="status">Sentences in “quotes” are copied word for word from the cited passage; the others were written by AyurParam and verified against it.</div>`;
   if (r.claims.length) {
     html += "<h2>Claim verification</h2>" + r.claims.map((c) => {
       const st = c.blocked ? "blocked" : c.status;
-      const label = c.blocked ? "blocked by safety" : STATUS_LABEL[c.status] + (c.attributed ? " (auto-cited)" : "");
+      const label = c.blocked ? "blocked by safety"
+        : c.source === "quoted" ? "quoted from the text"
+        : STATUS_LABEL[c.status] + (c.attributed ? " (auto-cited)" : "");
       const refs = c.citations.map((id) => nums[id] ? `[${nums[id]}]` : esc(id)).join(" ");
       return `<div class="claim"><span class="chip ${st}">${esc(label)}</span><span>${esc(c.text)} <small>${refs}</small></span></div>`;
     }).join("");
