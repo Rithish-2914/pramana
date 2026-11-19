@@ -14,6 +14,31 @@ from .safety import SafetyGuard, load_rules
 from .verifier import LexicalOverlapScorer, NLIScorer, SupportScorer, Verifier, normalize_citations
 
 
+def _have_transformers() -> bool:
+    try:
+        import torch  # noqa: F401
+        import transformers  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def build_retriever(s: Settings, corpus: Corpus):
+    bm25 = BM25Retriever(corpus.searchable)
+    kind = s.retriever
+    if kind == "auto":
+        kind = "hybrid" if _have_transformers() else "bm25"
+    if kind == "bm25":
+        return bm25
+    if kind == "hybrid":
+        from .dense import DenseRetriever, HybridRetriever
+
+        dense = DenseRetriever(corpus.searchable, s.embed_model_id, cache_dir=s.model_cache_dir,
+                               index_dir=s.model_cache_dir.parent / "index")
+        return HybridRetriever(bm25, dense, bm25_min=s.min_retrieval_score, dense_min=s.dense_min_score)
+    raise ValueError(f"Unknown RETRIEVER {s.retriever!r} (expected auto, hybrid or bm25)")
+
+
 def build_scorer(s: Settings) -> tuple[SupportScorer, float]:
     """NLI (meaning-based) support checking when available; word overlap otherwise."""
     kind = s.support_scorer
@@ -43,7 +68,8 @@ class Pipeline:
     def __init__(self, settings: Settings, llm: LLM | None = None) -> None:
         self.s = settings
         self.corpus: Corpus = load_corpus(settings.corpus_path, reviews=settings.review_path)
-        self.retriever = BM25Retriever(self.corpus.searchable)
+        self.retriever = build_retriever(settings, self.corpus)
+        self.retriever_name = type(self.retriever).__name__
         scorer, threshold = build_scorer(settings)
         self.scorer_name = type(scorer).__name__
         self.verifier = Verifier(threshold=threshold, scorer=scorer,
@@ -77,10 +103,12 @@ class Pipeline:
             )
 
         t0 = time.perf_counter()
-        hits = self.retriever.search(req.question, self.s.top_k)
+        result = self.retriever.retrieve(req.question, self.s.top_k, min_score=self.s.min_retrieval_score) \
+            if isinstance(self.retriever, BM25Retriever) else self.retriever.retrieve(req.question, self.s.top_k)
+        hits = result.hits
         t["retrieve"] = (time.perf_counter() - t0) * 1000
 
-        if not hits or hits[0][1] < self.s.min_retrieval_score:
+        if not hits or not result.confident:
             t["total"] = (time.perf_counter() - start) * 1000
             return self._respond(req, t, answer=NOT_FOUND, abstained=True,
                                  abstain_reason="low_retrieval_confidence", safety_alerts=q_alerts)

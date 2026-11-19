@@ -26,6 +26,13 @@ class BM25Retriever:
         n = len(verses)
         self.idf = {t: math.log(1 + (n - f + 0.5) / (f + 0.5)) for t, f in df.items()}
 
+    def retrieve(self, query: str, k: int = 5, min_score: float = 0.0):
+        from .dense import Retrieval
+
+        hits = self.search(query, k)
+        top = hits[0][1] if hits else 0.0
+        return Retrieval(hits=hits, confident=bool(hits) and top >= min_score, detail={"bm25_top": round(top, 3)})
+
     def search(self, query: str, k: int = 5) -> list[tuple[Verse, float]]:
         q_terms = set(tokenize(query))
         scored: list[tuple[Verse, float]] = []

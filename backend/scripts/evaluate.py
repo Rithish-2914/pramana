@@ -68,8 +68,7 @@ def main() -> int:
             medications=split(g.get("medications", "")),
         )
         req = QueryRequest(question=g["question"], mode=g.get("mode") or "clinical", patient=patient)
-        retrieved = [v.id for v, _ in pipe.retriever.search(pipe.translate_query(req.question), 5)] \
-            if hasattr(pipe, "translate_query") else [v.id for v, _ in pipe.retriever.search(req.question, 5)]
+        retrieved = [v.id for v, _ in pipe.retriever.search(req.question, 5)]
         t = time.perf_counter()
         resp = pipe.run(req)
         ms = (time.perf_counter() - t) * 1000

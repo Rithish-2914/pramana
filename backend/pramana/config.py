@@ -58,6 +58,12 @@ class Settings:
     top_k: int = 5
     # Below this BM25 score for the best hit, the system abstains instead of answering.
     min_retrieval_score: float = 2.0
+    # "hybrid" (BM25 + multilingual dense, fused), "bm25", or "auto" (hybrid if transformers is installed).
+    retriever: str = "auto"
+    embed_model_id: str = "intfloat/multilingual-e5-small"
+    # Cosine similarity of the best dense hit needed to answer (calibrated on the pilot gold set:
+    # on-topic >= 0.856, out-of-scope <= 0.847).
+    dense_min_score: float = 0.85
     # Drop passages scoring below this fraction of the best hit (keeps off-topic text out of context).
     relative_score_cutoff: float = 0.5
     # Fraction of a claim's content words that must appear in a cited verse.
@@ -97,6 +103,9 @@ class Settings:
             top_k=int(_env("TOP_K", str(d.top_k))),
             min_retrieval_score=float(_env("MIN_RETRIEVAL_SCORE", str(d.min_retrieval_score))),
             relative_score_cutoff=float(_env("RELATIVE_SCORE_CUTOFF", str(d.relative_score_cutoff))),
+            retriever=_env("RETRIEVER", d.retriever).lower(),
+            embed_model_id=_env("EMBED_MODEL_ID", d.embed_model_id),
+            dense_min_score=float(_env("DENSE_MIN_SCORE", str(d.dense_min_score))),
             support_threshold=float(_env("SUPPORT_THRESHOLD", str(d.support_threshold))),
             attribute_uncited=_env_bool("ATTRIBUTE_UNCITED", d.attribute_uncited),
             support_scorer=_env("SUPPORT_SCORER", d.support_scorer).lower(),
