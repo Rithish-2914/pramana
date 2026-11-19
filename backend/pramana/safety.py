@@ -38,6 +38,9 @@ class Rule:
     modes: list[str] = field(default_factory=list)
     source: str = ""
     reviewed_by: str | None = None
+    # Each combo fires only when ALL its parts appear in the same text; a part may list
+    # alternatives with "|", e.g. ["fish|matsya", "milk|payas"].
+    combos: list[list[str]] = field(default_factory=list)
 
     def context_matches(self, req: QueryRequest) -> bool:
         p = req.patient
@@ -56,7 +59,12 @@ class Rule:
         return True
 
     def hits(self, text: str) -> list[str]:
-        return [t for t in self.triggers if mentions(text, t)]
+        found = [t for t in self.triggers if mentions(text, t)]
+        for combo in self.combos:
+            parts = [next((alt for alt in part.split("|") if mentions(text, alt)), None) for part in combo]
+            if all(parts):
+                found.append(" + ".join(parts))
+        return found
 
     def alert(self, matched: list[str]) -> SafetyAlert:
         return SafetyAlert(
@@ -88,13 +96,14 @@ def load_rules(path: Path) -> list[Rule]:
             modes=when.get("modes", []),
             source=item.get("source", ""),
             reviewed_by=item.get("reviewed_by"),
+            combos=item.get("combos", []),
         )
         if rule.severity not in SEVERITIES:
             raise ValueError(f"rule {rule.id}: severity must be one of {sorted(SEVERITIES)}")
         if rule.scope not in {"answer", "question"}:
             raise ValueError(f"rule {rule.id}: scope must be 'answer' or 'question'")
-        if not rule.triggers:
-            raise ValueError(f"rule {rule.id}: needs at least one trigger")
+        if not rule.triggers and not rule.combos:
+            raise ValueError(f"rule {rule.id}: needs at least one trigger or combo")
         rules.append(rule)
     return rules
 

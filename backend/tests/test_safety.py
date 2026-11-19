@@ -42,3 +42,26 @@ def test_trigger_matches_word_start_only(pipeline):
     # "abasti" must not trigger the "basti" rule
     claims = [claim("Abasti is unrelated.")]
     assert pipeline.safety.check_claims(req(q="general question", pregnant=True), claims) == []
+
+
+def test_combo_fires_only_when_all_parts_present(pipeline):
+    alerts = pipeline.safety.check_claims(req(q="Can I eat fish with milk?"), [])
+    assert any(a.rule_id == "VIRUDDHA-FISH-MILK" for a in alerts)
+    alerts = pipeline.safety.check_claims(req(q="Is fish good for health?"), [])
+    assert not any(a.rule_id == "VIRUDDHA-FISH-MILK" for a in alerts)
+
+
+def test_viruddha_rules_warn_but_never_block(pipeline):
+    claims = [claim("Honey and ghee in equal quantity are incompatible.")]
+    alerts = pipeline.safety.check_claims(req(q="honey with ghee"), claims)
+    assert any(a.rule_id == "VIRUDDHA-HONEY-GHEE-EQUAL" and a.severity == "warn" for a in alerts)
+    assert not claims[0].blocked
+
+
+def test_hindi_red_flag(pipeline):
+    alerts = pipeline.safety.check_question(req(q="मुझे सीने में दर्द है"))
+    assert [a.severity for a in alerts] == ["refer"]
+
+
+def test_every_rule_has_a_source(pipeline):
+    assert all(r.source for r in pipeline.safety.rules)

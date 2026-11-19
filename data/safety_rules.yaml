@@ -1,8 +1,8 @@
 # Pramana Safety Guard rules.
 #
-# STATUS: DRAFT. Every rule below is a placeholder and needs review. The Ayurveda lead must
-# check each rule, add its classical or modern source, and set `reviewed_by`.
-# The UI flags unreviewed rules.
+# STATUS: DRAFT, every rule needs clinical review. The Ayurveda lead checks each rule against
+# the cited passage, fixes it if needed, and sets `reviewed_by`. The UI flags unreviewed rules.
+# `source` names the corpus passage ID(s) so a rule can be checked in the app (/api/verses/<id>).
 #
 # Schema:
 #   id:        unique id
@@ -13,57 +13,143 @@
 #   when:      optional patient-context conditions, all of which must hold:
 #                pregnant: true|false, min_age, max_age, seasons: [..], medications_any: [..], modes: [..]
 #   triggers:  terms whose presence (word-prefix match, diacritics folded) fires the rule
-#   source:    citation for the rule
+#   combos:    lists of terms that must ALL appear in the same text; "a|b" means a or b
+#   source:    passage IDs / references the rule is based on
 #   reviewed_by: name of the Ayurveda reviewer (null until reviewed)
+#
+# Design note: Viruddha Ahara (incompatible food) rules WARN and never block. A correct
+# sentence such as "honey and ghee in equal quantity are incompatible" must not be removed.
 
 rules:
+  # ── Pregnancy (Garbhini) ──────────────────────────────────────────────────────────────
   - id: PREG-SHODHANA-001
     severity: block
     when: { pregnant: true }
-    triggers: [virechana, vamana, basti, nasya, raktamokshana, purgat, emesis, tikshna]
+    triggers: [virechana, vamana, basti, vasti, nasya, raktamokshana, purgat, emetic, emesis, tikshna]
     message: >
-      Strong Shodhana procedures and Tikshna drugs are contraindicated in pregnancy (Garbhini).
-      These suggestions have been withheld. Refer to Garbhini Paricharya.
-    source: "TBD (Garbhini Paricharya, Sushruta/Charaka Sharira Sthana)"
+      Strong purification (Shodhana) and sharp (Tikshna) drugs are contraindicated in pregnancy.
+      Sushruta notes that emetics are forbidden for a pregnant woman except in a fatal disease.
+      These suggestions have been withheld.
+    source: "SS-SA-10-59 (emetics forbidden in pregnancy); Garbhini Paricharya, Sushruta Sharira 10"
     reviewed_by: null
 
-  - id: PED-SHODHANA-001
+  - id: PREG-CONDUCT-001
     severity: warn
-    when: { max_age: 12 }
-    triggers: [virechana, vamana, basti, tikshna, langhana]
+    when: { pregnant: true }
+    triggers: [heavy load, heavy weight, lifting, long walk, long journey, exercise, sexual intercourse,
+               vyavaya, fasting, langhana, anger, fright]
     message: >
-      Paediatric patient: Shodhana, Langhana and Tikshna drugs need age-appropriate dosing
-      and direct Vaidya supervision (Kaumarabhritya).
-    source: "TBD"
+      In pregnancy Sushruta advises avoiding heavy loads, long walks, sexual intercourse, loud
+      speech and agitating emotions such as anger or fright, as these may injure the foetus.
+    source: "SS-SA-10-2-p2"
+    reviewed_by: null
+
+  # ── Children and the elderly ──────────────────────────────────────────────────────────
+  - id: PED-SHODHANA-001
+    severity: block
+    when: { max_age: 12 }
+    triggers: [virechana, vamana, basti, vasti, purgat, emetic, emesis]
+    message: >
+      Purgatives, Basti and emetics are forbidden in the diseases of children unless the disease
+      threatens to become fatal (Sushruta). These suggestions have been withheld; refer to a Vaidya.
+    source: "SS-SA-10-32"
+    reviewed_by: null
+
+  - id: PED-FEVER-001
+    severity: info
+    when: { max_age: 2 }
+    triggers: [fever, jvara]
+    message: >
+      Sushruta advises special care with feeding an infant during fever. Paediatric fever needs
+      in-person assessment.
+    source: "SS-SA-10-32"
     reviewed_by: null
 
   - id: GER-LANGHANA-001
     severity: warn
     when: { min_age: 70 }
-    triggers: [langhana, fasting, virechana, vamana]
+    triggers: [langhana, fasting, virechana, vamana, purgat]
     message: >
-      Elderly patient: depleting therapies (Langhana, Shodhana) carry a higher risk of weakness
-      and dehydration. Assess Bala before applying them.
-    source: "TBD"
+      Elderly patient: depleting therapies (Langhana, Shodhana) carry a higher risk of weakness and
+      dehydration. Assess strength (Bala) before applying them.
+    source: "TBD (Ayurveda lead to add)"
     reviewed_by: null
 
-  - id: RITU-VARSHA-001
+  # ── Incompatible food: Viruddha Ahara (Charaka Sutra 26) ─────────────────────────────
+  - id: VIRUDDHA-FISH-MILK
+    severity: warn
+    combos: [["fish|matsya", "milk|payas|dairy"]]
+    message: >
+      Charaka: fish should not be eaten with milk. Both are sweet and channel-blocking but opposite
+      in potency (milk cold, fish hot), so the combination vitiates the blood and obstructs the channels.
+    source: "CS-SU-26-82, CS-SU-26-83"
+    reviewed_by: null
+
+  - id: VIRUDDHA-HONEY-GHEE-EQUAL
+    severity: warn
+    combos: [["honey|madhu", "ghee|ghrita|sarpi", "equal|same quantity|same amount|samadhrita"]]
+    message: >
+      Charaka: honey and ghee mixed in EQUAL quantity are incompatible (by dose, matra viruddha).
+    source: "CS-SU-26-84, CS-SU-26-90"
+    reviewed_by: null
+
+  - id: VIRUDDHA-HOT-HONEY
+    severity: warn
+    combos: [["honey|madhu", "hot|heated|warm|boil"]]
+    message: >
+      Charaka: hot honey, honey taken by a person suffering from heat, and hot water after honey
+      are listed among incompatible (and potentially fatal) combinations. Honey should not be heated.
+    source: "CS-SU-26-84"
+    reviewed_by: null
+
+  - id: VIRUDDHA-SOUR-MILK
+    severity: warn
+    combos: [["milk|payas", "sour|amla|lemon|tamarind|curd|yogurt"]]
+    message: >
+      Charaka: sour things taken with milk are incompatible by combination (samyoga viruddha).
+    source: "CS-SU-26-99"
+    reviewed_by: null
+
+  - id: VIRUDDHA-HOT-COLD-SEQUENCE
     severity: info
-    when: { seasons: [varsha, monsoon, rainy] }
-    triggers: [heavy, curd, daytime sleep, cold food]
+    combos: [["pork|boar|varaha", "hot|warm"], ["ghee|ghrita", "cold|chilled|iced"]]
     message: >
-      Current season is Varsha: Agni is weak. Heavy foods, curd and daytime sleep are generally avoided.
-    source: "TBD (Ritucharya)"
+      Charaka (parihara viruddha): taking hot things after pork and similar meats, or cold things
+      after drinking ghee, is incompatible.
+    source: "CS-SU-26-98"
     reviewed_by: null
 
+  - id: VIRUDDHA-OTHER-84
+    severity: warn
+    combos: [["kakamachi|makoy|solanum nigrum", "honey|madhu"], ["bhallataka|bhilawa", "hot water"],
+             ["kampillaka|kamala", "buttermilk|takra"], ["pippali|long pepper", "fish"],
+             ["lotus seed|puskarabija|makhana", "honey|madhu"]]
+    message: >
+      Charaka lists these as incompatible: kakamachi with honey, bhallataka with hot water,
+      kampillaka cooked in buttermilk, pippali cooked in fish fat, and lotus seed with honey.
+    source: "CS-SU-26-84"
+    reviewed_by: null
+
+  - id: VIRUDDHA-SEASON
+    severity: info
+    when: { seasons: [hemanta, shishira, grishma] }
+    triggers: [cold drink, iced, chilled, pungent, spicy]
+    message: >
+      Charaka (kala viruddha): cold and dry things in the cold season, and pungent, hot things in
+      the hot season, are incompatible by time.
+    source: "CS-SU-26-89"
+    reviewed_by: null
+
+  # ── Herb–drug interactions ────────────────────────────────────────────────────────────
   - id: DDI-ANTICOAG-001
     severity: warn
     when: { medications_any: [warfarin, acenocoumarol, apixaban, rivaroxaban, dabigatran, clopidogrel, aspirin] }
     triggers: [lasuna, garlic, haridra, turmeric, curcumin, guggulu, ginkgo]
     message: >
-      Patient takes an anticoagulant/antiplatelet. Interactions with bleeding risk have been reported
-      for some of these herbs. Check the interaction literature and coordinate with the prescribing doctor.
-    source: "TBD (herb-drug interaction literature)"
+      Patient takes an anticoagulant or antiplatelet. Interactions with bleeding risk have been
+      reported for some of these herbs. Check the interaction literature and coordinate with the
+      prescribing doctor.
+    source: "TBD (modern herb-drug interaction literature; Ayurveda lead to add references)"
     reviewed_by: null
 
   - id: DDI-ANTIDIABETIC-001
@@ -71,11 +157,12 @@ rules:
     when: { medications_any: [metformin, insulin, glimepiride, gliclazide, glibenclamide, sitagliptin] }
     triggers: [gudmar, gurmar, karela, bitter gourd, jamun, methi, fenugreek, vijaysar, prameha]
     message: >
-      Patient takes antidiabetic medicine. Hypoglycaemic herbs may add to its effect.
-      Monitor blood glucose and coordinate with the prescribing doctor.
-    source: "TBD (herb-drug interaction literature)"
+      Patient takes antidiabetic medicine. Hypoglycaemic herbs may add to its effect. Monitor blood
+      glucose and coordinate with the prescribing doctor.
+    source: "TBD (modern herb-drug interaction literature; Ayurveda lead to add references)"
     reviewed_by: null
 
+  # ── Red flags ─────────────────────────────────────────────────────────────────────────
   - id: REDFLAG-001
     severity: refer
     scope: question
@@ -91,10 +178,17 @@ rules:
       - blood in vomit
       - blood in stool
       - severe bleeding
+      - bleeding in pregnancy
       - stroke
       - paralysis
       - suicid
       - self harm
+      # Hindi (Devanagari) red flags
+      - सीने में दर्द
+      - सांस लेने में तकलीफ
+      - बेहोश
+      - दौरा
+      - खून की उल्टी
     message: >
       Red-flag symptom detected. This needs urgent in-person medical evaluation; do not rely on this tool.
     source: "General emergency triage"
