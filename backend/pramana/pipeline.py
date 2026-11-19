@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import time
 
 from .config import Settings
@@ -11,6 +12,7 @@ from .models import Citation, QueryRequest, QueryResponse
 from .prompts import question_block, system_prompt
 from .retriever import BM25Retriever
 from .safety import SafetyGuard, load_rules
+from .language import Translator, detect_language
 from .verifier import LexicalOverlapScorer, NLIScorer, SupportScorer, Verifier, normalize_citations
 
 
@@ -77,6 +79,7 @@ class Pipeline:
                                  evidence=self.corpus.evidence)
         self.safety = SafetyGuard(load_rules(settings.safety_rules_path))
         self.llm = llm or build_llm(settings)
+        self.translator = Translator(self.llm)
 
     def _respond(self, req: QueryRequest, t: dict[str, float], **kw) -> QueryResponse:
         kw.setdefault("claims", [])
@@ -90,7 +93,57 @@ class Pipeline:
             **kw,
         )
 
+    def _generate(self, req: QueryRequest, verses: list) -> str:
+        """`single`: one answer over all passages. `per_passage`: AyurParam answers from one
+        passage at a time with a short budget; each mini-answer is cited to its passage and
+        still goes through verification. A 2.9B model given one short context restates it
+        far more often than it improvises."""
+        if self.s.generation_mode != "per_passage":
+            return self.llm.generate(system_prompt(req), question_block(req), verses)
+        parts = []
+        for v in verses[: self.s.per_passage_count]:
+            out = self.llm.generate(system_prompt(req), question_block(req), [v],
+                                    max_new_tokens=self.s.per_passage_tokens).strip()
+            if not out or out.upper().startswith("NOT_FOUND"):
+                continue
+            # Every sentence of this mini-answer can only have come from passage v.
+            out = re.sub(r"\[\s*[\w ,:-]*\]", "", out)
+            sentences = [s.strip() for s in re.split(r"(?<=[.!?।])\s+", out) if s.strip()]
+            parts.extend(f"{s.rstrip('.!?।')} [cite:{v.id}]." for s in sentences)
+        return " ".join(parts) or "NOT_FOUND"
+
     def run(self, req: QueryRequest) -> QueryResponse:
+        """Answer in the question's language. Hindi questions are translated to English,
+        answered and verified in English, and only the verified answer is translated back."""
+        lang = req.language if req.language != "auto" else detect_language(req.question)
+        if lang != "hi":
+            return self._run(req)
+        t0 = time.perf_counter()
+        question_en = self.translator.translate(req.question, "en")
+        translate_ms = (time.perf_counter() - t0) * 1000
+        # Red flags are also checked on the original Hindi text (Hindi trigger phrases).
+        hindi_alerts = [a for a in self.safety.check_question(req) if a.severity == "refer"]
+        resp = self._run(req.model_copy(update={"question": question_en, "language": "en"}))
+        if hindi_alerts and req.mode == "public" and resp.abstain_reason != "red_flag":
+            resp = self._respond(req, {"total": translate_ms}, answer="These symptoms need urgent medical "
+                                 "attention. Please contact a doctor or emergency services now.",
+                                 abstained=True, abstain_reason="red_flag", safety_alerts=hindi_alerts)
+        known = {a.rule_id for a in resp.safety_alerts}
+        alerts = resp.safety_alerts + [a for a in hindi_alerts if a.rule_id not in known]
+        t0 = time.perf_counter()
+        shown = [c for c in resp.claims if c.status == "supported" and not c.blocked]
+        if shown:
+            number = {c.verse.id: c.number for c in resp.citations}
+            answer_hi = " ".join(
+                self.translator.translate(c.text, "hi") + " " + "".join(f"[{number[i]}]" for i in c.citations if i in number)
+                for c in shown).strip()
+        else:
+            answer_hi = self.translator.translate(resp.answer, "hi")
+        timings = dict(resp.timings_ms, translate=round(translate_ms + (time.perf_counter() - t0) * 1000, 1))
+        return resp.model_copy(update={"language": "hi", "question_en": question_en, "answer_translated": answer_hi,
+                                       "safety_alerts": alerts, "timings_ms": timings})
+
+    def _run(self, req: QueryRequest) -> QueryResponse:
         t: dict[str, float] = {}
         start = time.perf_counter()
 
@@ -117,7 +170,7 @@ class Pipeline:
         hits = [(v, s) for v, s in hits if s >= floor]
         verses = [v for v, _ in hits]
         t0 = time.perf_counter()
-        raw = self.llm.generate(system_prompt(req), question_block(req), verses)
+        raw = self._generate(req, verses)
         t["generate"] = (time.perf_counter() - t0) * 1000
 
         t0 = time.perf_counter()

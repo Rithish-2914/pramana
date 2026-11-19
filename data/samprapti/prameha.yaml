@@ -1,0 +1,48 @@
+# Samprapti graph: every edge is a short claim + the passage that states it.
+# At startup each edge is checked by the NLI verifier against its passage (verified / unverified).
+# STATUS: DRAFT, to be reviewed by the Ayurveda lead (set reviewed_by).
+id: prameha
+title: Prameha (Sushruta Samhita)
+reviewed_by: null
+nodes:
+  - {id: daysleep,   type: nidana,    label: "Day sleep (Divasvapna)"}
+  - {id: sedentary,  type: nidana,    label: "Idleness, sedentary habits"}
+  - {id: diet,       type: nidana,    label: "Sweet liquids; cold, fat-making food"}
+  - {id: tridosha,   type: dosha,     label: "Vata, Pitta, Kapha"}
+  - {id: kapha,      type: dosha,     label: "Kapha: 10 types"}
+  - {id: pitta,      type: dosha,     label: "Pitta: 6 types"}
+  - {id: vata,       type: dosha,     label: "Vata: 4 types"}
+  - {id: chyle,      type: dushya,    label: "Improperly formed chyle (Rasa)"}
+  - {id: meda,       type: dushya,    label: "Fat (Meda)"}
+  - {id: majja,      type: dushya,    label: "Marrow (Majja), Vasa"}
+  - {id: srotas,     type: srotas,    label: "Urinary ducts → neck of bladder"}
+  - {id: purvarupa,  type: purvarupa, label: "Burning palms/soles, heaviness, sweet urine, thirst"}
+  - {id: rupa,       type: rupa,      label: "Copious, turbid urine"}
+  - {id: pidaka,     type: upadrava,  label: "Prameha Pidaka (abscesses)"}
+  - {id: madhumeha,  type: upadrava,  label: "Madhumeha (incurable)"}
+  - {id: apatarpana, type: chikitsa,  label: "Apatarpana: fasting, exercise (obese)"}
+  - {id: nourish,    type: chikitsa,  label: "Nourishing diet (emaciated)"}
+  - {id: shodhana,   type: chikitsa,  label: "Shodhana: emetics, purgatives"}
+  - {id: pathya,     type: pathya,    label: "Old rice, barley, wheat, pulses"}
+  - {id: apathya,    type: apathya,   label: "Avoid wine, curd, cane juice, marsh-animal meat"}
+edges:
+  - {from: daysleep,  to: tridosha,   source: SS-NI-06-2, claim: "An idle man who indulges in day sleep will soon fall victim to Prameha."}
+  - {from: sedentary, to: tridosha,   source: SS-NI-06-2, claim: "A person who follows sedentary pursuits will soon fall victim to Prameha."}
+  - {from: diet,      to: tridosha,   source: SS-NI-06-2, claim: "A person in the habit of taking sweet liquids or cold and fat-making food will get Prameha."}
+  - {from: tridosha,  to: chyle,      source: SS-NI-06-3, claim: "In Prameha, Vayu, Pitta and Kapha get mixed with improperly formed chyle."}
+  - {from: chyle,     to: meda,       source: SS-NI-06-3, claim: "The deranged doshas carry down the deranged fat of the body."}
+  - {from: meda,      to: srotas,     source: SS-NI-06-3, claim: "The deranged fat is carried down through the urinary ducts to the neck of the bladder."}
+  - {from: srotas,    to: rupa,       source: SS-NI-06-5, claim: "A copious flow of cloudy or turbid urine characterises all types of Prameha."}
+  - {from: tridosha,  to: purvarupa,  source: SS-NI-06-4, claim: "A burning sensation in the palms and soles, heaviness of the body, sweet urine and thirst mark the advent of Prameha."}
+  - {from: tridosha,  to: kapha,      source: SS-NI-06-6, claim: "Prameha caused by deranged Kapha is grouped under ten subheads."}
+  - {from: tridosha,  to: pitta,      source: SS-NI-06-7, claim: "Nila-meha and Haridra-meha are types of Prameha brought about by deranged Pitta."}
+  - {from: tridosha,  to: vata,       source: SS-NI-06-8, claim: "The types of Prameha produced by aggravated Vayu are divided into four subgroups."}
+  - {from: kapha,     to: meda,       source: SS-NI-06-9, claim: "Deranged Kapha with Pitta, Vayu and fat gives rise to the Kaphaja types of Prameha."}
+  - {from: vata,      to: majja,      source: SS-NI-06-9, claim: "Deranged Vayu with fat, marrow and Vasa engenders the Vataja types of Prameha."}
+  - {from: rupa,      to: pidaka,     source: SS-CI-12-2, claim: "Abscesses (Pidakas) mark the sequel of a case of Prameha."}
+  - {from: pidaka,    to: madhumeha,  source: SS-NI-06-35-p1, claim: "A Prameha patient with deep-seated abscesses suffers from Madhumeha and is incurable."}
+  - {from: rupa,      to: apatarpana, source: SS-CI-11-2-p2, claim: "Fasting and physical exercise should be adopted in the obese type of Prameha."}
+  - {from: rupa,      to: nourish,    source: SS-CI-11-2-p2, claim: "The emaciated type of Prameha should be remedied with nutritious food and drink."}
+  - {from: pidaka,    to: shodhana,   source: SS-CI-12-3-p1, claim: "In Prameha with abscesses the system should be cleansed with emetics and purgatives."}
+  - {from: rupa,      to: pathya,     source: SS-CI-11-4, claim: "Old rice, barley, wheat and pulses are recommended in Prameha."}
+  - {from: rupa,      to: apathya,    source: SS-CI-11-3, claim: "Prameha patients should forego wine, milk-curd, sugarcane juice and the flesh of marsh animals."}

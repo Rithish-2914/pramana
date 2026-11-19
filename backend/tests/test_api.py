@@ -46,7 +46,7 @@ def test_unverifiable_answer_falls_back_to_passages():
     class OffTopicLLM:  # mimics AyurParam answering from modern medicine
         name = "offtopic"
 
-        def generate(self, system, question, verses):
+        def generate(self, system, question, verses, max_new_tokens=None):
             return "Metformin improves insulin sensitivity in most adults. Reduce carbohydrate intake daily."
 
     p = get_pipeline()

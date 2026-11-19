@@ -22,6 +22,7 @@ class QueryRequest(BaseModel):
     question: str = Field(min_length=3, max_length=2000)
     mode: Mode = "clinical"
     patient: PatientContext = Field(default_factory=PatientContext)
+    language: Literal["auto", "en", "hi"] = "auto"
 
 
 class Verse(BaseModel):
@@ -84,3 +85,6 @@ class QueryResponse(BaseModel):
     llm_backend: str
     corpus_version: str
     timings_ms: dict[str, float]
+    language: str = "en"
+    question_en: str | None = None          # English interpretation of a Hindi question
+    answer_translated: str | None = None    # Hindi rendering of the verified English answer

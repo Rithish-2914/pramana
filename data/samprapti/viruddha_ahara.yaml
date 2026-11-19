@@ -1,0 +1,33 @@
+# Samprapti of diseases from incompatible food (Viruddha Ahara), Charaka Sutra 26.
+# English of these verses is an AI draft (data/translations/caraka_drafts.csv): review needed.
+id: viruddha_ahara
+title: "Viruddha Ahara: incompatible food (Charaka Samhita)"
+reviewed_by: null
+nodes:
+  - {id: fishmilk,   type: nidana,    label: "Fish + milk"}
+  - {id: honeyghee,  type: nidana,    label: "Honey + ghee, equal quantity"}
+  - {id: hothoney,   type: nidana,    label: "Hot honey"}
+  - {id: sourmilk,   type: nidana,    label: "Sour things + milk"}
+  - {id: provoke,    type: dosha,     label: "Doshas provoked, not expelled"}
+  - {id: virya,      type: dosha,     label: "Opposite potencies (Virya)"}
+  - {id: blood,      type: dushya,    label: "Blood vitiated"}
+  - {id: channels,   type: srotas,    label: "Channels obstructed"}
+  - {id: diseases,   type: rupa,      label: "Visarpa, Kushtha, Amlapitta, Jvara, Pandu…"}
+  - {id: severe,     type: upadrava,  label: "Infertility, defects in offspring, death"}
+  - {id: shodhana,   type: chikitsa,  label: "Vamana, Virechana"}
+  - {id: shamana,    type: chikitsa,  label: "Pacifying substances; prior conditioning"}
+  - {id: exceptions, type: pathya,    label: "Harmless: habituation, small dose, strong Agni, youth"}
+edges:
+  - {from: fishmilk,  to: virya,     source: CS-SU-26-82, claim: "Milk is cold and fish is hot, so their potencies are opposite."}
+  - {from: virya,     to: blood,     source: CS-SU-26-82, claim: "Because of opposite potency, fish with milk vitiates the blood."}
+  - {from: fishmilk,  to: channels,  source: CS-SU-26-82, claim: "Fish with milk strongly blocks the channels and obstructs the body's passages."}
+  - {from: honeyghee, to: provoke,   source: CS-SU-26-90, claim: "Honey and ghee mixed in equal quantity are incompatible by dose."}
+  - {from: hothoney,  to: severe,    source: CS-SU-26-84, claim: "Hot honey can cause death."}
+  - {from: sourmilk,  to: provoke,   source: CS-SU-26-99, claim: "Sour things taken with milk are incompatible by combination."}
+  - {from: provoke,   to: diseases,  source: CS-SU-26-85, claim: "Food that provokes the doshas but does not expel them from the body is unwholesome."}
+  - {from: blood,     to: diseases,  source: CS-SU-26-103, claim: "Incompatible food causes skin diseases, amlapitta and fever."}
+  - {from: channels,  to: diseases,  source: CS-SU-26-102, claim: "Incompatible food causes erysipelas, ascites, anaemia and distension of the abdomen."}
+  - {from: diseases,  to: severe,    source: CS-SU-26-103, claim: "Incompatible food can cause defects in offspring and even death."}
+  - {from: diseases,  to: shodhana,  source: CS-SU-26-104, claim: "Emesis and purgation are remedies for diseases caused by incompatible food."}
+  - {from: diseases,  to: shamana,   source: CS-SU-26-104, claim: "Substances that pacify the incompatible substances, and prior conditioning of the body, are remedies for diseases caused by incompatible food."}
+  - {from: provoke,   to: exceptions, source: CS-SU-26-106, claim: "Incompatible food becomes harmless for a young person with strong digestion who is habituated to it."}

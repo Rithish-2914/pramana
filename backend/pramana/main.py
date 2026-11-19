@@ -64,6 +64,32 @@ def query(req: QueryRequest) -> QueryResponse:
     return get_pipeline().run(req)
 
 
+_graphs: dict[str, dict] = {}
+
+
+@app.get("/api/samprapti")
+def list_samprapti() -> list[dict]:
+    from .config import DATA_DIR
+    from .samprapti import load_graphs
+
+    return [{"id": g["id"], "title": g["title"]} for g in load_graphs(DATA_DIR / "samprapti").values()]
+
+
+@app.get("/api/samprapti/{graph_id}")
+def get_samprapti(graph_id: str) -> dict:
+    """Graph with each edge verified (NLI) against its cited passage. Cached per process."""
+    from .config import DATA_DIR
+    from .samprapti import load_graphs, verify_graph
+
+    if graph_id not in _graphs:
+        graphs = load_graphs(DATA_DIR / "samprapti")
+        if graph_id not in graphs:
+            raise HTTPException(status_code=404, detail="graph not found")
+        p = get_pipeline()
+        _graphs[graph_id] = verify_graph(graphs[graph_id], p.corpus, p.verifier.scorer, p.verifier.threshold)
+    return _graphs[graph_id]
+
+
 @app.get("/api/verses/{verse_id}", response_model=Verse)
 def get_verse(verse_id: str) -> Verse:
     verse = get_pipeline().corpus.by_id.get(verse_id)

@@ -17,7 +17,8 @@ from .prompts import context_block
 class LLM(Protocol):
     name: str
 
-    def generate(self, system: str, question: str, verses: list[Verse]) -> str: ...
+    def generate(self, system: str, question: str, verses: list[Verse],
+                 max_new_tokens: int | None = None) -> str: ...
 
 
 class MockLLM:
@@ -28,7 +29,8 @@ class MockLLM:
 
     name = "mock"
 
-    def generate(self, system: str, question: str, verses: list[Verse]) -> str:
+    def generate(self, system: str, question: str, verses: list[Verse],
+                 max_new_tokens: int | None = None) -> str:
         if not verses:
             return "NOT_FOUND"
         sentences = []
@@ -36,6 +38,11 @@ class MockLLM:
             first = re.split(r"(?<=[.!?])\s+", v.translation.strip(), maxsplit=1)[0].rstrip(".")
             sentences.append(f"{first} [{i}].")
         return " ".join(sentences)
+
+    def complete(self, prompt: str, max_new_tokens: int | None = None) -> str:
+        # Translation stand-in: echo the text so the Hindi plumbing can be tested without a model.
+        m = re.search(r"<user>.*?:\s*(.*?)\s*<assistant>", prompt, re.S)
+        return m.group(1) if m else prompt
 
 
 class TransformersLLM:
@@ -72,6 +79,9 @@ class TransformersLLM:
             kwargs["torch_dtype"] = torch.float32
         self.model = AutoModelForCausalLM.from_pretrained(s.ayurparam_model_id, **kwargs)
         self.model.eval()
+        import threading
+
+        self._lock = threading.Lock()
 
     def build_prompt(self, system: str, question: str, verses: list[Verse]) -> str:
         """Fill the prompt template, dropping the lowest-ranked passages until it fits."""
@@ -82,15 +92,19 @@ class TransformersLLM:
                 return prompt
         raise ValueError("Question too long for the model context window")
 
-    def generate(self, system: str, question: str, verses: list[Verse]) -> str:
+    def generate(self, system: str, question: str, verses: list[Verse],
+                 max_new_tokens: int | None = None) -> str:
+        return self.complete(self.build_prompt(system, question, verses), max_new_tokens)
+
+    def complete(self, prompt: str, max_new_tokens: int | None = None) -> str:
+        """Run AyurParam on a ready-made prompt (also used for Hindi <-> English translation)."""
         import torch
 
-        prompt = self.build_prompt(system, question, verses)
         inputs = self.tok(prompt, return_tensors="pt", return_token_type_ids=False).to(self.model.device)
-        with torch.no_grad():
+        with self._lock, torch.no_grad():  # one generation at a time on the GPU
             out = self.model.generate(
                 **inputs,
-                max_new_tokens=self.max_new_tokens,
+                max_new_tokens=max_new_tokens or self.max_new_tokens,
                 do_sample=False,
                 repetition_penalty=1.1,
                 no_repeat_ngram_size=4,  # stops degenerate "Over-use of X; Over-use of Y; ..." loops
@@ -111,7 +125,8 @@ class OllamaLLM:
         self.max_new_tokens = s.max_new_tokens
         self.client = httpx.Client(base_url=s.ollama_url, timeout=120)
 
-    def generate(self, system: str, question: str, verses: list[Verse]) -> str:
+    def generate(self, system: str, question: str, verses: list[Verse],
+                 max_new_tokens: int | None = None) -> str:
         user = f"Context:\n{context_block(verses)}\n\nQuestion: {question}"
         r = self.client.post(
             "/api/chat",
@@ -119,7 +134,7 @@ class OllamaLLM:
                 "model": self.model,
                 "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
                 "stream": False,
-                "options": {"temperature": 0, "num_predict": self.max_new_tokens},
+                "options": {"temperature": 0, "num_predict": max_new_tokens or self.max_new_tokens},
             },
         )
         r.raise_for_status()
