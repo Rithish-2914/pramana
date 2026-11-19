@@ -100,7 +100,7 @@ async function loadHealth() {
   try {
     const h = await (await fetch("/api/health")).json();
     const notes = [];
-    if (!h.corpus_all_verified) notes.push("Corpus contains <b>SAMPLE / unverified</b> entries. Not for clinical use.");
+    if (!h.corpus_all_verified) notes.push("Classical texts not yet <b>clinically verified</b> (OCR and draft translations). Not for clinical use.");
     if (h.safety_rules_unreviewed) notes.push(`${h.safety_rules_unreviewed} of ${h.safety_rules} safety rules not yet clinically reviewed.`);
     if (notes.length) $("sysBanner").innerHTML = `<div class="banner warn">${notes.join("<br>")}</div>`;
     $("status").textContent = `Model: ${h.llm_backend} · ${h.corpus_size} passages · corpus ${h.corpus_version}`;

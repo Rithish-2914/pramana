@@ -24,6 +24,22 @@ class Corpus:
 
     def __post_init__(self) -> None:
         self.by_id = {v.id: v for v in self.verses}
+        self._index = {v.id: i for i, v in enumerate(self.verses)}
+
+    def previous(self, verse: Verse) -> Verse | None:
+        """The preceding passage of the same chapter (verses often continue a sentence)."""
+        i = self._index.get(verse.id)
+        if not i:
+            return None
+        prev = self.verses[i - 1]
+        same = (prev.text_name, prev.sthana, prev.adhyaya) == (verse.text_name, verse.sthana, verse.adhyaya)
+        return prev if same and prev.translation else None
+
+    def evidence(self, verse: Verse) -> list[str]:
+        """Texts a claim is checked against; the best score counts. The passage alone, and
+        (for verses that continue a sentence) the passage preceded by its predecessor."""
+        prev = self.previous(verse)
+        return [verse.translation] + ([f"{prev.translation} {verse.translation}"] if prev else [])
 
     @property
     def searchable(self) -> list[Verse]:

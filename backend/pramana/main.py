@@ -48,6 +48,7 @@ def health() -> dict:
         "status": "ok",
         "version": __version__,
         "llm_backend": p.llm.name,
+        "support_scorer": p.scorer_name,
         "corpus_size": len(p.corpus.verses),
         "corpus_searchable": len(p.corpus.searchable),
         "corpus_files": p.corpus.files,

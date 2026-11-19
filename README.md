@@ -20,7 +20,7 @@ question ─► Safety Guard (red flags) ─► BM25 retrieval ─► abstain if
 | Corpus | `backend/pramana/corpus.py` | Loads verse-level JSONL; corpus hash = version |
 | Retriever | `backend/pramana/retriever.py` | BM25 with IAST diacritic folding (dense + KG planned) |
 | LLM | `backend/pramana/llm.py` | AyurParam via Transformers (4-bit) or Ollama; `mock` for dev |
-| Verifier | `backend/pramana/verifier.py` | Splits claims; rejects uncited, invented or unsupported citations |
+| Verifier | `backend/pramana/verifier.py` | Splits claims; rejects uncited, invented or unsupported citations. Support is judged by an **NLI cross-encoder** (`cross-encoder/nli-deberta-v3-small`, Apache-2.0): P(passage entails claim) ≥ 0.8, checked against the passage alone and with the previous verse for context |
 | Safety | `backend/pramana/safety.py` + `data/safety_rules.yaml` | Deterministic block / warn / refer rules |
 | Pipeline | `backend/pramana/pipeline.py` | Orchestration + timings |
 | API | `backend/pramana/main.py` | FastAPI: `/api/query`, `/api/search`, `/api/verses/{id}`, `/api/health` |
@@ -73,10 +73,22 @@ Ayurveda team: start with [docs/AYURVEDA_TEAM_TASKS.md](docs/AYURVEDA_TEAM_TASKS
 3. The Ayurveda lead checks each verse and sets `verified: true`.
 4. Point `CORPUS_PATH` at the file.
 
+## Why NLI instead of word overlap
+`scripts/eval_nli.py` scores 20 hand-labelled (claim, passage) pairs taken from real AyurParam output on the real corpus:
+
+| Checker | Correct | Accepted an unsupported claim |
+|---|---|---|
+| Word overlap | 14/20 | 3, e.g. *"Hot honey is beneficial for a person suffering from heat"* (0.83) against Charaka Su 26.84, which says the opposite |
+| NLI deberta-v3-xsmall | 18/20 | 2 |
+| **NLI deberta-v3-small** (used) | **19/20** | **0** |
+| NLI deberta-v3-base | 18/20 | 1 |
+
+All the claims for one answer are scored in a single batch (~0.5–1 s on an RTX 3050). If no claim passes, the app shows the most relevant passages instead of an answer.
+
 ## Roadmap
 - [ ] Authentic verse corpus for 2–3 disease areas (Amavata, Prameha, Amlapitta)
 - [ ] Dense retrieval (Qdrant) + cross-encoder reranker + Neo4j knowledge graph
-- [ ] NLI entailment scorer in place of lexical overlap (`verifier.SupportScorer`)
+- [x] NLI entailment scorer in place of lexical overlap (`verifier.NLIScorer`)
 - [ ] Samprapti graph agent + interactive graph view
 - [ ] Hindi and regional-language input/output (IndicTrans2), voice intake
 - [ ] NAMASTE / ICD-11 TM2 code suggestions

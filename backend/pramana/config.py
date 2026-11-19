@@ -62,6 +62,15 @@ class Settings:
     relative_score_cutoff: float = 0.5
     # Fraction of a claim's content words that must appear in a cited verse.
     support_threshold: float = 0.5
+    # "nli" (meaning-based), "lexical" (word overlap) or "auto" (nli if transformers is installed).
+    support_scorer: str = "auto"
+    # Chosen with scripts/eval_nli.py on 20 labelled real claim/passage pairs: 19/20 and zero
+    # false accepts (xsmall 18/20, base 18/20; word overlap 14/20 and accepted contradictions
+    # such as "hot honey is beneficial for a person suffering from heat").
+    nli_model_id: str = "cross-encoder/nli-deberta-v3-small"
+    # With nli-deberta-v3-small, supported claims scored > 0.85 and unsupported < 0.03 on the
+    # labelled set; live borderline cases (e.g. an "allergy" claim at 0.55) sit in between.
+    nli_threshold: float = 0.8
     # Attach the best-supporting passage to sentences the model left uncited.
     attribute_uncited: bool = True
 
@@ -90,4 +99,7 @@ class Settings:
             relative_score_cutoff=float(_env("RELATIVE_SCORE_CUTOFF", str(d.relative_score_cutoff))),
             support_threshold=float(_env("SUPPORT_THRESHOLD", str(d.support_threshold))),
             attribute_uncited=_env_bool("ATTRIBUTE_UNCITED", d.attribute_uncited),
+            support_scorer=_env("SUPPORT_SCORER", d.support_scorer).lower(),
+            nli_model_id=_env("NLI_MODEL_ID", d.nli_model_id),
+            nli_threshold=float(_env("NLI_THRESHOLD", str(d.nli_threshold))),
         )

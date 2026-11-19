@@ -63,6 +63,34 @@ def test_fragment_is_never_supported():
     assert c.status == "unverified"
 
 
+def test_list_numbering_is_stripped_and_not_counted():
+    from pramana.verifier import _clean
+
+    assert _clean("Excessive intake of sweet foods; 2.") == "Excessive intake of sweet foods"
+    assert _clean("1. Fasting is advised") == "Fasting is advised"
+    # "Over - sexual activity; 22." has only 3 real words once the number is dropped
+    [c] = Verifier(0.0, attribute_uncited=True).verify("Over - sexual activity; 22.", RETRIEVED)
+    assert c.status == "uncited"
+
+
+def test_batch_scorer_called_once_per_answer():
+    class Counting:
+        calls = 0
+
+        def score(self, claim, evidence):
+            raise AssertionError("single scoring should not be needed when batching")
+
+        def score_batch(self, pairs):
+            Counting.calls += 1
+            return [1.0 if "Vata" in c else 0.0 for c, _ in pairs]
+
+    claims = Verifier(0.5, Counting(), attribute_uncited=True).verify(
+        "Ama combines with aggravated Vata in the joints. Give Shilajit with honey every morning [cite:V1].",
+        RETRIEVED)
+    assert Counting.calls == 1
+    assert [c.status for c in claims] == ["supported", "unverified"]
+
+
 def test_multiple_citations_in_one_tag():
     claims = Verifier(0.5).verify("Ama combines with Vata [cite:V1, V2].", RETRIEVED)
     assert claims[0].status == "invalid_citation"  # V2 was never retrieved

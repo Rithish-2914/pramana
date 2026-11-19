@@ -4,6 +4,8 @@ import pytest
 
 os.environ["LLM_BACKEND"] = "mock"
 os.environ["REVIEW_PATH"] = "__no_reviews_in_tests__.csv"
+# Unit tests use the deterministic word-overlap scorer; NLI is checked by scripts/eval_nli.py.
+os.environ["SUPPORT_SCORER"] = "lexical"
 # Tests run against the small, stable sample corpus, not the real (growing) one.
 os.environ["CORPUS_PATH"] = str(__import__("pathlib").Path(__file__).resolve().parents[2] / "data" / "sample" / "sample_verses.jsonl")
 

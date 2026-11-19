@@ -11,7 +11,24 @@ from .models import Citation, QueryRequest, QueryResponse
 from .prompts import question_block, system_prompt
 from .retriever import BM25Retriever
 from .safety import SafetyGuard, load_rules
-from .verifier import Verifier, normalize_citations
+from .verifier import LexicalOverlapScorer, NLIScorer, SupportScorer, Verifier, normalize_citations
+
+
+def build_scorer(s: Settings) -> tuple[SupportScorer, float]:
+    """NLI (meaning-based) support checking when available; word overlap otherwise."""
+    kind = s.support_scorer
+    if kind == "auto":
+        try:
+            import torch  # noqa: F401
+            import transformers  # noqa: F401
+            kind = "nli"
+        except ImportError:
+            kind = "lexical"
+    if kind == "nli":
+        return NLIScorer(s.nli_model_id, cache_dir=str(s.model_cache_dir)), s.nli_threshold
+    if kind == "lexical":
+        return LexicalOverlapScorer(), s.support_threshold
+    raise ValueError(f"Unknown SUPPORT_SCORER {s.support_scorer!r} (expected auto, nli or lexical)")
 
 DISCLAIMERS = {
     "clinical": "Decision support for qualified practitioners only. Verify every citation and apply clinical judgement.",
@@ -27,8 +44,11 @@ class Pipeline:
         self.s = settings
         self.corpus: Corpus = load_corpus(settings.corpus_path, reviews=settings.review_path)
         self.retriever = BM25Retriever(self.corpus.searchable)
-        self.verifier = Verifier(threshold=settings.support_threshold,
-                                 attribute_uncited=settings.attribute_uncited)
+        scorer, threshold = build_scorer(settings)
+        self.scorer_name = type(scorer).__name__
+        self.verifier = Verifier(threshold=threshold, scorer=scorer,
+                                 attribute_uncited=settings.attribute_uncited,
+                                 evidence=self.corpus.evidence)
         self.safety = SafetyGuard(load_rules(settings.safety_rules_path))
         self.llm = llm or build_llm(settings)
 
