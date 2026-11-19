@@ -12,7 +12,7 @@ from .models import Citation, QueryRequest, QueryResponse
 from .prompts import question_block, system_prompt
 from .retriever import BM25Retriever
 from .safety import SafetyGuard, load_rules
-from .language import Translator, detect_language
+from .language import NLLBTranslator, NoTranslator, detect_language
 from .verifier import LexicalOverlapScorer, NLIScorer, SupportScorer, Verifier, normalize_citations
 
 
@@ -64,6 +64,14 @@ DISCLAIMERS = {
 }
 
 NOT_FOUND = "Not found in the indexed classical texts."
+NOT_FOUND_HI = "अनुक्रमित शास्त्रीय ग्रंथों में यह नहीं मिला।"
+SYSTEM_MESSAGES_HI = {
+    "low_retrieval_confidence": NOT_FOUND_HI,
+    "no_verified_claims": "AyurParam के उत्तर की पुष्टि शास्त्रीय ग्रंथों से नहीं हो सकी, इसलिए वह नहीं दिखाया गया। "
+                          "सबसे प्रासंगिक मूल अंश नीचे दिए गए हैं।",
+    "blocked_by_safety": "सुरक्षा नियमों के कारण यह सुझाव रोक दिया गया है। कृपया किसी योग्य वैद्य से परामर्श करें।",
+    "red_flag": "इन लक्षणों में तुरंत चिकित्सा सहायता आवश्यक है। कृपया अभी डॉक्टर या आपातकालीन सेवा से संपर्क करें।",
+}
 
 
 class Pipeline:
@@ -79,7 +87,8 @@ class Pipeline:
                                  evidence=self.corpus.evidence)
         self.safety = SafetyGuard(load_rules(settings.safety_rules_path))
         self.llm = llm or build_llm(settings)
-        self.translator = Translator(self.llm)
+        self.translator = (NLLBTranslator(cache_dir=str(settings.model_cache_dir))
+                           if settings.translator == "nllb" and _have_transformers() else NoTranslator())
 
     def _respond(self, req: QueryRequest, t: dict[str, float], **kw) -> QueryResponse:
         kw.setdefault("claims", [])
@@ -112,6 +121,17 @@ class Pipeline:
             parts.extend(f"{s.rstrip('.!?।')} [cite:{v.id}]." for s in sentences)
         return " ".join(parts) or "NOT_FOUND"
 
+    def _checked_hindi(self, english: str) -> str | None:
+        """Translate a verified English claim to Hindi, then translate it back and require the
+        NLI model to confirm the round trip still says the same thing. None if it doesn't."""
+        hindi = self.translator.translate(english, "hi")
+        if hindi is None:
+            return None
+        back = self.translator.translate(hindi, "en")
+        if back is None or self.verifier.scorer.score(back, english) < self.verifier.threshold:
+            return None
+        return hindi
+
     def run(self, req: QueryRequest) -> QueryResponse:
         """Answer in the question's language. Hindi questions are translated to English,
         answered and verified in English, and only the verified answer is translated back."""
@@ -123,7 +143,9 @@ class Pipeline:
         translate_ms = (time.perf_counter() - t0) * 1000
         # Red flags are also checked on the original Hindi text (Hindi trigger phrases).
         hindi_alerts = [a for a in self.safety.check_question(req) if a.severity == "refer"]
-        resp = self._run(req.model_copy(update={"question": question_en, "language": "en"}))
+        # If translation failed, the Hindi question is still searched (multilingual retrieval);
+        # any Hindi generated text then fails verification and passages are shown instead.
+        resp = self._run(req.model_copy(update={"question": question_en or req.question, "language": "en"}))
         if hindi_alerts and req.mode == "public" and resp.abstain_reason != "red_flag":
             resp = self._respond(req, {"total": translate_ms}, answer="These symptoms need urgent medical "
                                  "attention. Please contact a doctor or emergency services now.",
@@ -134,11 +156,14 @@ class Pipeline:
         shown = [c for c in resp.claims if c.status == "supported" and not c.blocked]
         if shown:
             number = {c.verse.id: c.number for c in resp.citations}
-            answer_hi = " ".join(
-                self.translator.translate(c.text, "hi") + " " + "".join(f"[{number[i]}]" for i in c.citations if i in number)
-                for c in shown).strip()
+            parts = [(self._checked_hindi(c.text), c) for c in shown]
+            # All-or-nothing: a partial Hindi answer could misrepresent the verified English one.
+            answer_hi = None if any(h is None for h, _ in parts) else " ".join(
+                h + " " + "".join(f"[{number[i]}]" for i in c.citations if i in number) for h, c in parts).strip()
         else:
-            answer_hi = self.translator.translate(resp.answer, "hi")
+            # System messages use fixed Hindi text: machine translation turned
+            # "verified against the texts" into "verified opposite (विपरीत) the texts".
+            answer_hi = SYSTEM_MESSAGES_HI.get(resp.abstain_reason or "", NOT_FOUND_HI)
         timings = dict(resp.timings_ms, translate=round(translate_ms + (time.perf_counter() - t0) * 1000, 1))
         return resp.model_copy(update={"language": "hi", "question_en": question_en, "answer_translated": answer_hi,
                                        "safety_alerts": alerts, "timings_ms": timings})

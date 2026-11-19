@@ -148,8 +148,10 @@ function render(r) {
   if (r.language === "hi") {
     html += `<div class="status">Question understood as: <i>${esc(r.question_en)}</i></div>`;
     html += "<h2>उत्तर (Hindi)</h2>";
-    html += `<div class="answer" lang="hi">${cite(r.answer_translated || "")}</div>`;
-    html += `<div class="status">Hindi translation by AyurParam. Verification was done on the English answer below.</div>`;
+    html += r.answer_translated
+      ? `<div class="answer" lang="hi">${cite(r.answer_translated)}</div>
+         <div class="status">Machine translation (NLLB-200), checked by translating back. Verification was done on the English answer below.</div>`
+      : `<div class="banner warn">Hindi translation withheld: it could not be confirmed to match the verified English answer below.</div>`;
     html += "<h2>Answer (English, verified)</h2>";
   } else {
     html += "<h2>Answer</h2>";

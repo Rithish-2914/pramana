@@ -61,6 +61,8 @@ class Settings:
     # "single" (all passages at once) or "per_passage" (one passage at a time). Measured on the
     # pilot set: per_passage answered fewer questions (0.48 vs 0.52) and was 6x slower, so single.
     generation_mode: str = "single"
+    # "nllb" (facebook/nllb-200-distilled-600M, hi<->en on the CPU) or "none".
+    translator: str = "nllb"
     per_passage_count: int = 3
     per_passage_tokens: int = 96
     # "hybrid" (BM25 + multilingual dense, fused), "bm25", or "auto" (hybrid if transformers is installed).
@@ -110,6 +112,7 @@ class Settings:
             relative_score_cutoff=float(_env("RELATIVE_SCORE_CUTOFF", str(d.relative_score_cutoff))),
             retriever=_env("RETRIEVER", d.retriever).lower(),
             generation_mode=_env("GENERATION_MODE", d.generation_mode).lower(),
+            translator=_env("TRANSLATOR", d.translator).lower(),
             per_passage_count=int(_env("PER_PASSAGE_COUNT", str(d.per_passage_count))),
             per_passage_tokens=int(_env("PER_PASSAGE_TOKENS", str(d.per_passage_tokens))),
             embed_model_id=_env("EMBED_MODEL_ID", d.embed_model_id),

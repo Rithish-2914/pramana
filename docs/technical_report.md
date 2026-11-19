@@ -24,12 +24,12 @@ The common "RAG + citation" check, word overlap, does not catch this. It **accep
 Pramana answers only with sentences it can verify against a classical passage, cites each one to text · sthana · adhyaya · verse with the Sanskrit shown, applies deterministic safety rules the model cannot override, and **shows the relevant passages instead of an answer when nothing verifies**.
 
 ```
-question ─► language detect ─► (Hindi → English via AyurParam)
+question ─► language detect ─► (Hindi → English via NLLB-200 + glossary)
         ─► Safety Guard: red flags (English + Hindi) ─► refer
         ─► hybrid retrieval: BM25 ⊕ multilingual-e5 (RRF) ─► abstain if dense similarity < 0.85
         ─► AyurParam (4-bit) answers ─► claims ─► NLI verifier (deberta-v3-small, P(entail) ≥ 0.8)
         ─► Safety Guard: pregnancy / child / elderly / Viruddha Ahara / herb–drug rules
-        ─► verified answer + citations (+ Hindi translation of the verified text)
+        ─► verified answer + citations (+ round-trip-checked Hindi translation)
            or, if nothing verifies, the top passages themselves
 ```
 
@@ -41,7 +41,7 @@ question ─► language detect ─► (Hindi → English via AyurParam)
 | Verification | Sentence claims; NLI cross-encoder `cross-encoder/nli-deberta-v3-small`; post-hoc attribution | `verifier.py` |
 | Safety | YAML rules: triggers, patient conditions, all-of combos; block / warn / refer / info | `safety.py`, `data/safety_rules.yaml` |
 | Samprapti graph | YAML nodes/edges; each edge a cited claim, NLI-verified at load | `samprapti.py`, `data/samprapti/` |
-| Hindi | Script detection; AyurParam translation; verification stays in English | `language.py` |
+| Hindi | Script detection; NLLB-200 translation with term glossary and round-trip NLI check; verification stays in English | `language.py` |
 | Expert loop | Review sheet (yes / fix / wrong) applied at load | `corpus.py`, `data/review/` |
 
 ## 3. Classical text corpus and lineage
@@ -90,14 +90,26 @@ Categories: 31 normal (incl. 4 Hindi), 9 safety (pregnant, child, warfarin, metf
 
 Answerability: BM25 scores could not separate on-topic from off-topic questions ("How do I repair my laptop screen?" scored above several Prameha questions). Dense similarity could: on-topic ≥ 0.856, out-of-scope ≤ 0.847, so the threshold is 0.85. The margin is thin and will be recalibrated on the full set.
 
-### 6.2 End to end with AyurParam + NLI
-| Metric | Single answer | Per-passage |
-|---|---|---|
-| Safety recall (expected alert raised, forbidden content not shown) | 1.00 | {PP_SAFETY} |
-| Out-of-scope abstention | 1.00 | {PP_OOS} |
-| Normal questions with ≥ 1 verified claim | 0.52 | {PP_ANSWER} |
-| AyurParam claims removed by the verifier | 0.78 | {PP_REMOVED} |
-| Latency p50 / p95 | 3.8 s / 15.3 s | {PP_LAT} |
+### 6.2 End to end with AyurParam
+| Metric | NLI only | Per-passage generation | **NLI + deterministic checks (final)** |
+|---|---|---|---|
+| Safety recall (expected alert raised, forbidden content not shown) | 1.00 | 1.00 | **1.00** |
+| Out-of-scope abstention | 1.00 | 1.00 | **1.00** |
+| Normal questions with ≥ 1 verified claim | 0.52 | 0.48 | **0.23** |
+| AyurParam claims removed | 0.78 | 0.92 | **0.90** |
+| Latency p50 / p95 | 3.8 s / 15.3 s | 22.7 s / 51.5 s | **3.7 s / 16.7 s** |
+
+**Per-passage generation** (one passage per AyurParam call) was tried to keep the model on the text. It answered fewer questions and was six times slower, so it was dropped.
+
+**Deterministic checks.** Reviewing the 19 claims that passed NLI alone found real errors that NLI accepted:
+- "the first three **weeks** of pregnancy" for a passage that says three **months**
+- a list of diseases caused by incompatible food containing **deafness, epilepsy and colic**, which Charaka Su 26.102–103 does not list
+- **Hindi sentences** scored by the English-only NLI model
+
+Three checks now run on top of NLI: numbers and time units must match the passage, every item of an enumeration must appear in it, and the claim must be English.
+- **Effect:** 12 of the 19 claims are now rejected. Most are genuinely unsupported (invented premonitory signs, garbled type names, generic "dietary changes, lifestyle modifications, medication").
+- **Cost:** a few borderline paraphrases are also rejected, e.g. "sweet, fluid **and nourishing** food" where the text says "sweet, cool and fluid".
+- **Trade-off:** fewer questions get a prose answer (0.52 → 0.23), but what is shown is much more likely to be correct. For the rest, **the relevant classical passages are shown instead**.
 
 ### 6.3 Samprapti graphs
 Every edge is checked by the same verifier against its cited passage: **Prameha 19/20 edges verified; Viruddha Ahara 11/13.** Unverified edges are drawn dashed and shown to the reviewer.
@@ -119,7 +131,23 @@ Unreviewed rules are flagged in the UI until the Ayurveda lead signs them off.
 
 ## 8. Multilingual accessibility
 
-Hindi questions are detected by script and translated to English by AyurParam. Retrieval also works on Hindi directly (multilingual embeddings: Hindi Recall@5 = 1.00). The answer is generated, verified and safety-checked **in English**; only the verified text is translated to Hindi, and the English original is always shown. This keeps translation from introducing unverified claims. Sanskrit is shown in Devanagari.
+**Design:** Hindi questions are detected by script and translated to English. The answer is generated, verified and safety-checked **in English**, and only verified sentences are translated to Hindi. The verified English is always shown beside the Hindi. Retrieval also works on Hindi directly (multilingual embeddings: Hindi Recall@5 = 1.00), and Hindi red-flag phrases are checked on the original text.
+
+**Choosing a translator** (same test sentences):
+
+| Translator | Hindi → English question | English → Hindi answer | Verdict |
+|---|---|---|---|
+| AyurParam (prompted) | **Answered the question** instead of translating | Produced English text with **invented Charaka references** | Rejected |
+| Helsinki-NLP opus-mt | प्रमेह → "the issue" | "32-page brochure", "around 1300"; "avoid long walks" → "keep walking" | Rejected |
+| **NLLB-200 distilled 600M + term glossary** | "What are the causes of Prameha?" | 5/5 correct | **Used** (CPU, ~1 s per sentence) |
+
+**Safeguards:**
+- **Term glossary:** Ayurveda terms (Prameha, Vata, Viruddha Ahara…) are protected from translation. Without it, NLLB turned प्रमेह into "dementia".
+- **Script check:** any output not in the target script is dropped.
+- **Round-trip check:** every Hindi answer sentence is translated back to English, and the NLI model must confirm it still means the verified claim. If any sentence fails, **no Hindi answer is shown**, only the verified English. In testing, 4 of 5 sentences passed. The failure was a false alarm (back-translation turned दाल "pulses" into "dates"), so the error is in the safe direction.
+- **Fixed messages** (not found, red flag, withheld) use hand-written Hindi, because machine translation turned "verified against the texts" into "verified opposite (विपरीत) the texts".
+
+NLLB-200 is CC BY-NC 4.0, the same non-commercial restriction as the Charaka e-text. Sanskrit is always shown in Devanagari.
 
 ## 9. Limitations
 
@@ -127,7 +155,7 @@ Hindi questions are detected by script and translated to English by AyurParam. R
 2. **The corpus is unverified:** OCR errors and AI-drafted translations await expert review (149 passages queued).
 3. **Thin abstention margin** on dense similarity (0.009 on the pilot set).
 4. **NLI false negatives** on some archaic phrasings.
-5. **Hindi translation quality** depends on AyurParam and is not yet measured.
+5. **Hindi translation** (NLLB-200) has been spot-checked, not measured; the round-trip check sometimes withholds correct Hindi.
 6. **Licence:** the Charaka e-text is non-commercial.
 
 ## 10. Deployment and impact
@@ -144,5 +172,5 @@ bash scripts/install_torch_cuda.sh && pip install -r requirements-gpu.txt
 python scripts/build_sushruta_corpus.py && python scripts/build_caraka_corpus.py
 python scripts/eval_nli.py              # verifier comparison
 python scripts/evaluate.py --llm transformers   # §6 metrics
-pytest                                  # 50 tests
+pytest                                  # 55 tests
 ```

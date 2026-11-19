@@ -73,9 +73,12 @@ def numbers_consistent(claim: str, evidence: str) -> bool:
 
 def list_items_consistent(claim: str, evidence: str, min_items: int = 3) -> bool:
     """In an enumeration, every item must share a content word with the evidence."""
-    items = [i for i in re.split(r",|;|\band\b|\bor\b", claim) if i.strip()]
+    # Only real enumerations (>= 3 comma/semicolon-separated items) are checked; ordinary
+    # "x and y" / "x or y" phrasing is left to the NLI model.
+    items = [i for i in re.split(r"[,;]", claim) if i.strip()]
     if len(items) < min_items:
         return True
+    items = items[:-1] + [i for i in re.split(r"\band\b|\bor\b", items[-1]) if i.strip()]
     ev = set(tokenize(evidence))
     return all(not set(tokenize(i)) or set(tokenize(i)) & ev for i in items)
 
