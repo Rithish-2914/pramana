@@ -75,12 +75,25 @@ def list_items_consistent(claim: str, evidence: str, min_items: int = 3) -> bool
     """In an enumeration, every item must share a content word with the evidence."""
     # Only real enumerations (>= 3 comma/semicolon-separated items) are checked; ordinary
     # "x and y" / "x or y" phrasing is left to the NLI model.
-    items = [i for i in re.split(r"[,;]", claim) if i.strip()]
+    claim = re.sub(r"^\s*(yes|no)\s*,\s*", "", claim, flags=re.I)  # "Yes, it is harmful..." is not a list
+    segments = [i for i in re.split(r"[,;]", claim) if i.strip()]
+    if len(segments) < 2:
+        return True
+    # "a, b and c" has one comma but three items: split the last segment on and/or.
+    items = segments[:-1] + [i for i in re.split(r"\band\b|\bor\b", segments[-1]) if i.strip()]
     if len(items) < min_items:
         return True
-    items = items[:-1] + [i for i in re.split(r"\band\b|\bor\b", items[-1]) if i.strip()]
     ev = set(tokenize(evidence))
-    return all(not set(tokenize(i)) or set(tokenize(i)) & ev for i in items)
+
+    def item_ok(item: str) -> bool:
+        toks = set(tokenize(item))
+        if not toks:
+            return True
+        # Short items are names ("Kshaava-meha"): every word must be in the passage, so a
+        # garbled or invented name fails. Longer items need only share a word.
+        return toks <= ev if len(toks) <= 3 else bool(toks & ev)
+
+    return all(item_ok(i) for i in items[1:]) and bool(set(tokenize(items[0])) & ev or not tokenize(items[0]))
 
 
 def is_english(text: str) -> bool:
@@ -196,6 +209,10 @@ class Verifier:
             self._cache = dict(zip(pairs, batch(pairs)))
 
     def _substantial(self, text: str) -> bool:
+        # A sentence ending in ":" introduces a list; it states nothing checkable itself
+        # (real output: "Here's a list of items that are generally considered contraindicated:").
+        if text.rstrip().endswith(":"):
+            return False
         words = [t for t in tokenize(text) if not t.isdigit()]
         return len(words) >= self.min_content_words
 

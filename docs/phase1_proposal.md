@@ -12,7 +12,7 @@ Repository: `github.com/Rithish-2914/pramana` (MIT; public before 1 Dec)
 ## 1. Problem
 
 1. **Vaidyas and students can't check the Samhitas quickly.** Confirming what Charaka or Sushruta says about a disease, a contraindication or a food combination means searching thousands of verses across several texts. In a busy OPD this rarely happens.
-2. **LLMs hallucinate, and AyurParam is no exception.** We measured this on AyurParam itself (§5). Asked about Prameha, it produced a 40-item list of "causes" not found in any text. Asked about Amavata in a **pregnant** patient, it recommended *Virechana and Basti*, which the texts contraindicate in pregnancy. Asked about Prameha treatment, it answered with *metformin*.
+2. **LLMs hallucinate, and AyurParam is no exception.** We measured this on AyurParam itself (§5). Asked about Prameha, it produced a 40-item list of "causes" not found in any text. Asked about Prameha treatment, it answered with *metformin*. Asked why fish and milk don't combine, it said *fish is cold*, while Charaka says fish is hot. In an early test it recommended *Virechana and Basti* for a **pregnant** patient, which Sushruta contraindicates.
 3. **Simple "RAG + citations" is not enough.** Checking citations by word overlap, the usual shortcut, accepted *"Hot honey is beneficial for a person suffering from heat"* as supported by Charaka Su 26.84, **which says the opposite**. A verifier has to understand meaning, including negation.
 
 ## 2. Solution: what Pramana does
@@ -68,7 +68,7 @@ Parsing the scans was the hard part. Running headers, page numbers and OCR error
 - Phase 2: smaller focused questions to AyurParam (one per Samprapti component), so it stays closer to the passages.
 
 ### 4.2 Why NLI verification (measured)
-20 hand-labelled claim/passage pairs, taken from real AyurParam output on our corpus:
+20 hand-labelled claim/passage pairs: 8 claims AyurParam actually produced, plus 12 test cases we wrote (faithful restatements and deliberate contradictions of the same passages):
 
 | Checker | Correct | Accepted an unsupported claim |
 |---|---|---|

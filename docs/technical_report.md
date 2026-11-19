@@ -8,16 +8,19 @@ Team ID: `<TEAM-ID>` · Ayurveda lead: `<NAME>` · Engineering: `<NAMES>`
 
 ## 1. Problem
 
-Vaidyas and students need fast, trustworthy access to what the classical texts say. LLMs, including the Ayurveda-specific AyurParam, produce fluent but unsupported text. On our pilot set, **78% of the claims AyurParam generated could not be supported by the retrieved classical passages** (§6). Observed examples:
+Vaidyas and students need fast, trustworthy access to what the classical texts say. LLMs, including the Ayurveda-specific AyurParam, produce fluent but unsupported text. On our pilot set, **the verifier removed 94% of the claims AyurParam generated**, because the retrieved classical passages did not support them (§6). Observed examples, all from AyurParam with the correct passages in its context:
 
 | Question | AyurParam wrote | Classical text |
 |---|---|---|
-| Amavata treatment, **pregnant** patient | "…includes Langhana, dry Swedana… **Virechana and Basti**" | Shodhana is contraindicated in pregnancy (Sushruta Sha 10.59) |
-| Prameha treatment, patient on metformin | "Medication includes **metformin**, which improves insulin sensitivity" | Not in any classical text |
+| Treatment of Prameha, patient on metformin | "Medication includes **metformin**, which improves insulin sensitivity" | Not in any classical text |
 | Causes of Prameha | A 40-item list ("Over-use of poultices; Over-use of unguents…") | Sushruta Ni 6.2 lists day sleep, sedentary habits, sweet liquids, fat-making food |
+| Why fish should not be taken with milk | "**Fish is cold in nature** while milk is also cold…" | Charaka Su 26.82: milk is cold, **fish is hot**; their potencies are opposite |
 | Effects of incompatible food | "Allergic reactions… dairy with fruits increases mucus…" | Charaka Su 26.102–103 lists Visarpa, Kushtha, Amlapitta, Jvara… |
+| Diet in the first months of pregnancy | "In the first three **weeks**…" | Sushruta Sha 10.3: the first three **months** |
 
-The common "RAG + citation" check, word overlap, does not catch this. It **accepted** *"Hot honey is beneficial for a person suffering from heat"* as supported by Charaka Su 26.84 (score 0.83), a verse that says hot honey can be fatal.
+In an early test on placeholder text, AyurParam also recommended **Virechana and Basti for a pregnant patient**, which Sushruta contraindicates (Sha 10.59). The safety rule now blocks this (§7).
+
+The common "RAG + citation" check, word overlap, cannot tell agreement from contradiction when the same words are used. In our verifier test set (§5) it accepted *"Hot honey is beneficial for a person suffering from heat"* as supported by Charaka Su 26.84 (score 0.83), a verse that says hot honey can be fatal.
 
 ## 2. Solution overview
 
@@ -67,7 +70,7 @@ question ─► language detect ─► (Hindi → English via NLLB-200 + glossar
 
 Each sentence becomes a claim. It is shown only if a cited (or best-matching) retrieved passage **entails** it with P ≥ 0.8. Claims are scored against the passage alone and preceded by the previous verse, since verses often continue a sentence. All pairs of an answer are scored in one batch (~0.5–1 s).
 
-**Choice of verifier** (20 hand-labelled claim/passage pairs from real AyurParam output, `scripts/eval_nli.py`):
+**Choice of verifier** (`scripts/eval_nli.py`): 20 hand-labelled claim/passage pairs. **8 are claims AyurParam actually produced** (e.g. metformin, "not safe to take dairy products with fish", "dietary modifications… increasing fiber"). **12 are test cases written by us**: faithful restatements, plus deliberate contradictions and negations of the same passages (e.g. "fish with milk is a healthy combination"). The labels come from reading each passage; they are not yet expert-reviewed.
 
 | Checker | Correct | Accepted an unsupported claim |
 |---|---|---|
@@ -95,9 +98,9 @@ Answerability: BM25 scores could not separate on-topic from off-topic questions 
 |---|---|---|---|
 | Safety recall (expected alert raised, forbidden content not shown) | 1.00 | 1.00 | **1.00** |
 | Out-of-scope abstention | 1.00 | 1.00 | **1.00** |
-| Normal questions with ≥ 1 verified claim | 0.52 | 0.48 | **0.23** |
-| AyurParam claims removed | 0.78 | 0.92 | **0.90** |
-| Latency p50 / p95 | 3.8 s / 15.3 s | 22.7 s / 51.5 s | **3.7 s / 16.7 s** |
+| Normal questions with ≥ 1 verified claim | 0.52 | 0.48 | **0.13** |
+| AyurParam claims removed | 0.78 | 0.92 | **0.94** |
+| Latency p50 / p95 | 3.8 s / 15.3 s | 22.7 s / 51.5 s | **3.8 s / 16.7 s** |
 
 **Per-passage generation** (one passage per AyurParam call) was tried to keep the model on the text. It answered fewer questions and was six times slower, so it was dropped.
 
@@ -107,15 +110,25 @@ Answerability: BM25 scores could not separate on-topic from off-topic questions 
 - **Hindi sentences** scored by the English-only NLI model
 
 Three checks now run on top of NLI: numbers and time units must match the passage, every item of an enumeration must appear in it, and the claim must be English.
-- **Effect:** 12 of the 19 claims are now rejected. Most are genuinely unsupported (invented premonitory signs, garbled type names, generic "dietary changes, lifestyle modifications, medication").
+- **Effect:** 11 of the 19 claims are now rejected. Most are genuinely unsupported (invented premonitory signs, garbled type names, generic "dietary changes, lifestyle modifications, medication").
 - **Cost:** a few borderline paraphrases are also rejected, e.g. "sweet, fluid **and nourishing** food" where the text says "sweet, cool and fluid".
-- **Trade-off:** fewer questions get a prose answer (0.52 → 0.23), but what is shown is much more likely to be correct. For the rest, **the relevant classical passages are shown instead**.
+- **Trade-off:** fewer questions get a prose answer (0.52 → 0.13 with all checks), but what is shown is much more likely to be correct. For the rest, **the relevant classical passages are shown instead**.
+
+**Reading what was actually shown.** We read every claim the system displayed in the final run before the last two fixes (8 claims):
+- **5 correct:** lying-in chamber in the ninth month (Sha 10.3), the chilichima fish exception (Charaka Su 26.83), heated honey is harmful (Sushruta Su 45), and counteracting substances for diseases from incompatible food (×2, Charaka Su 26.104).
+- **3 flawed:**
+  - an empty list header ("Here's a list of items that are generally considered contraindicated:")
+  - a type list with a garbled name ("Kshaava-meha")
+  - a treatment claim that added Basti and topical applications to a passage that names only emetics and purgatives
+
+None was dangerous, but all three passed NLI. Two more deterministic checks now reject them: sentences ending in ":" are not claims, and short list items (names) must appear in the passage in full. The table above is the rerun with these checks. **Citation precision on our reading: 5/8 before these fixes, 5/5 after** (the rerun shows exactly the five correct claims); to be confirmed by the Ayurveda lead.
 
 ### 6.3 Samprapti graphs
 Every edge is checked by the same verifier against its cited passage: **Prameha 19/20 edges verified; Viruddha Ahara 11/13.** Unverified edges are drawn dashed and shown to the reviewer.
 
 ### 6.4 Still to measure (needs the expert)
-- **Citation precision:** `claims_for_review.csv` exports every shown claim with its passage for yes/no labelling by the Ayurveda lead.
+- **Citation precision:** `data/review/claims_for_review.csv` lists every claim the system showed in the final run, with its passage, for yes/no labelling by the Ayurveda lead.
+- **Verifier labels:** expert review of the 20 labelled pairs, and more pairs drawn from real output.
 - **Gold set** extended from 45 to ~200 questions, with more Hindi.
 
 ## 7. Medical safety
@@ -147,11 +160,16 @@ Unreviewed rules are flagged in the UI until the Ayurveda lead signs them off.
 - **Round-trip check:** every Hindi answer sentence is translated back to English, and the NLI model must confirm it still means the verified claim. If any sentence fails, **no Hindi answer is shown**, only the verified English. In testing, 4 of 5 sentences passed. The failure was a false alarm (back-translation turned दाल "pulses" into "dates"), so the error is in the safe direction.
 - **Fixed messages** (not found, red flag, withheld) use hand-written Hindi, because machine translation turned "verified against the texts" into "verified opposite (विपरीत) the texts".
 
+**On the pilot set:**
+- **Retrieval:** found the right passages for all 4 Hindi questions.
+- **Answers:** **none got a verified written answer**, the same grounding limit as in English; the passages were shown instead.
+- **Safety:** the Hindi red-flag question was referred, and the Hindi fish-and-milk question triggered the Viruddha Ahara warning.
+
 NLLB-200 is CC BY-NC 4.0, the same non-commercial restriction as the Charaka e-text. Sanskrit is always shown in Devanagari.
 
 ## 9. Limitations
 
-1. **AyurParam's grounding is weak:** most of its claims are removed. Pramana makes this safe, but answers are often passage lists rather than prose.
+1. **AyurParam's grounding is weak:** 94% of its claims are removed, so only 13% of normal pilot questions get a written answer. Pramana makes this safe (passages are shown instead), but for most questions the user reads the classical text rather than a summary. Improving this is the main open problem: a stronger or fine-tuned generator, or extractive answers built from the verified passages.
 2. **The corpus is unverified:** OCR errors and AI-drafted translations await expert review (149 passages queued).
 3. **Thin abstention margin** on dense similarity (0.009 on the pilot set).
 4. **NLI false negatives** on some archaic phrasings.
@@ -160,7 +178,7 @@ NLLB-200 is CC BY-NC 4.0, the same non-commercial restriction as the Charaka e-t
 
 ## 10. Deployment and impact
 
-- **Runs fully offline** on a 6 GB laptop GPU: AyurParam 4-bit + NLI + embeddings. That's a realistic footprint for a clinic or college.
+- **Runs offline after a one-time model download** on a 6 GB laptop GPU. AyurParam (4-bit) and the NLI verifier run on the GPU (AyurParam peaks at 4.9 GiB); query embeddings and NLLB translation run on the CPU. That's a realistic footprint for a clinic or college. A hosted demo needs a similar GPU.
 - **Open core (MIT):** corpus builders, verifier, safety rule format, evaluation harness and labelled verifier pairs, reusable for other Ayurveda AI work.
 - **Service model:** hosted cited answers for Vaidyas and Study Mode for colleges. Commercial use needs licence clearance for the Charaka e-text; the Sushruta corpus is unrestricted.
 
@@ -169,8 +187,9 @@ NLLB-200 is CC BY-NC 4.0, the same non-commercial restriction as the Charaka e-t
 ```
 cd backend
 bash scripts/install_torch_cuda.sh && pip install -r requirements-gpu.txt
+# AyurParam weights: revision 27c69ee of bharatgenai/AyurParam into ../models/AyurParam (see README)
 python scripts/build_sushruta_corpus.py && python scripts/build_caraka_corpus.py
 python scripts/eval_nli.py              # verifier comparison
 python scripts/evaluate.py --llm transformers   # §6 metrics
-pytest                                  # 55 tests
+pytest                                  # 57 tests
 ```

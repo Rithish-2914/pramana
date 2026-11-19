@@ -124,3 +124,18 @@ def test_hindi_claim_never_supported():
     claims = Verifier(0.5, AlwaysYes(), attribute_uncited=True).verify(
         "मछली में प्रोटीन होते हैं जो दूध से भिन्न होते हैं [cite:V1].", RETRIEVED)
     assert claims[0].status == "unverified"
+
+
+def test_list_header_is_not_a_claim():
+    [c] = Verifier(0.5, attribute_uncited=True).verify(
+        "Here's a list of items that are generally considered contraindicated:", RETRIEVED)
+    assert c.status == "uncited"
+
+
+def test_garbled_name_in_short_list_rejected():
+    from pramana.verifier import list_items_consistent
+
+    ev = ("The types brought about by deranged Pittam are named Nila-meha, Haridra-meha, Amlameha, "
+          "Kshara-meha, Manjishtha-meha and Shonita-meha.")
+    assert not list_items_consistent("The Pittaja types include Kshara-meha, Kshaava-meha and Haridra-meha.", ev)
+    assert list_items_consistent("The Pittaja types include Nila-meha, Kshara-meha and Haridra-meha.", ev)
