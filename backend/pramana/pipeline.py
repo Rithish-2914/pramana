@@ -26,7 +26,7 @@ def _have_transformers() -> bool:
 
 
 def build_retriever(s: Settings, corpus: Corpus):
-    bm25 = BM25Retriever(corpus.searchable)
+    bm25 = BM25Retriever(corpus.searchable, contextual=s.contextual_index, expand=s.query_expansion)
     kind = s.retriever
     if kind == "auto":
         kind = "hybrid" if _have_transformers() else "bm25"
@@ -36,8 +36,10 @@ def build_retriever(s: Settings, corpus: Corpus):
         from .dense import DenseRetriever, HybridRetriever
 
         dense = DenseRetriever(corpus.searchable, s.embed_model_id, cache_dir=s.model_cache_dir,
-                               index_dir=s.model_cache_dir.parent / "index")
-        return HybridRetriever(bm25, dense, bm25_min=s.min_retrieval_score, dense_min=s.dense_min_score)
+                               index_dir=s.model_cache_dir.parent / "index", contextual=s.contextual_index)
+        return HybridRetriever(bm25, dense, bm25_min=s.min_retrieval_score, dense_min=s.dense_min_score,
+                               dense_weight=s.dense_weight, dense_soft_min=s.dense_soft_min_score,
+                               bm25_support=s.bm25_support_score)
     raise ValueError(f"Unknown RETRIEVER {s.retriever!r} (expected auto, hybrid or bm25)")
 
 

@@ -27,7 +27,7 @@ class Retrieval:
 
 class DenseRetriever:
     def __init__(self, verses: list[Verse], model_id: str, cache_dir: Path, index_dir: Path,
-                 query_device: str = "cpu") -> None:
+                 query_device: str = "cpu", contextual: bool = False) -> None:
         import torch
         from transformers import AutoModel, AutoTokenizer
 
@@ -36,14 +36,17 @@ class DenseRetriever:
         self.tok = AutoTokenizer.from_pretrained(model_id, cache_dir=str(cache_dir))
         self.model = AutoModel.from_pretrained(model_id, cache_dir=str(cache_dir), use_safetensors=True).eval()
         self.query_device = query_device
-        key = hashlib.sha256((model_id + "\0" + "\0".join(f"{v.id}\t{v.translation}" for v in verses))
+        # Contextual indexing: the passage is embedded with its section + chapter title.
+        texts = [f"passage: {v.context()}. {v.translation}" if contextual else f"passage: {v.translation}"
+                 for v in verses]
+        key = hashlib.sha256((model_id + "\0" + "\0".join(f"{v.id}\t{t}" for v, t in zip(verses, texts)))
                              .encode("utf-8")).hexdigest()[:16]
         path = index_dir / f"{model_id.replace('/', '__')}-{key}.npy"
         if path.exists():
             self.emb = np.load(path)
         else:
             build_device = "cuda" if torch.cuda.is_available() else "cpu"
-            self.emb = self._encode([f"passage: {v.translation}" for v in verses], build_device)
+            self.emb = self._encode(texts, build_device)
             index_dir.mkdir(parents=True, exist_ok=True)
             np.save(path, self.emb)
         self.model.to(self.query_device)
@@ -71,17 +74,22 @@ class DenseRetriever:
 class HybridRetriever:
     """Reciprocal-rank fusion of BM25 (exact terms, Sanskrit names) and dense (meaning, Hindi).
 
-    Confidence comes from the dense score only. On the pilot gold set, BM25 could not separate
-    on-topic from off-topic questions ("How do I repair my laptop screen?" scored 9.1, above
-    several Prameha questions), while dense similarity did: on-topic English >= 0.856,
-    out-of-scope <= 0.847 (multilingual-e5-small). The margin is thin; recalibrate with
+    Answerability ("is this question about the indexed texts?"): confident if the best dense
+    similarity is high, or if it is moderately high AND there is real keyword evidence. Neither
+    signal alone separated the pilot set once passages were indexed with their chapter titles:
+    "Can a pregnant woman do heavy exercise…" (dense 0.836, BM25 16.3) vs "What is the dose of
+    paracetamol for fever?" (dense 0.841, BM25 7.8). Margins are thin; recalibrate with
     scripts/evaluate.py whenever the gold set grows.
     """
 
     def __init__(self, bm25: BM25Retriever, dense: DenseRetriever, bm25_min: float,
-                 dense_min: float, rrf_k: int = 60, pool: int = 20) -> None:
+                 dense_min: float, rrf_k: int = 60, pool: int = 20, dense_weight: float = 1.0,
+                 dense_soft_min: float | None = None, bm25_support: float = float("inf")) -> None:
         self.bm25, self.dense = bm25, dense
+        self.dense_weight = dense_weight
         self.bm25_min, self.dense_min = bm25_min, dense_min
+        self.dense_soft_min = dense_min if dense_soft_min is None else dense_soft_min
+        self.bm25_support = bm25_support
         self.rrf_k, self.pool = rrf_k, pool
 
     def retrieve(self, query: str, k: int = 5) -> Retrieval:
@@ -89,16 +97,17 @@ class HybridRetriever:
         dense = self.dense.search(query, self.pool)
         fused: dict[str, float] = {}
         verse_of: dict[str, Verse] = {}
-        for ranked in (sparse, dense):
+        for ranked, weight in ((sparse, 1.0), (dense, self.dense_weight)):
             for rank, (v, _) in enumerate(ranked, start=1):
-                fused[v.id] = fused.get(v.id, 0.0) + 1.0 / (self.rrf_k + rank)
+                fused[v.id] = fused.get(v.id, 0.0) + weight / (self.rrf_k + rank)
                 verse_of[v.id] = v
         order = sorted(fused, key=fused.get, reverse=True)[:k]
         bm25_top = sparse[0][1] if sparse else 0.0
         dense_top = dense[0][1] if dense else 0.0
         return Retrieval(
             hits=[(verse_of[i], fused[i]) for i in order],
-            confident=dense_top >= self.dense_min,
+            confident=dense_top >= self.dense_min
+            or (dense_top >= self.dense_soft_min and bm25_top >= self.bm25_support),
             detail={"bm25_top": round(bm25_top, 3), "dense_top": round(dense_top, 3)},
         )
 

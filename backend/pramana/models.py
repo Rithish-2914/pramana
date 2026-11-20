@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -45,8 +46,18 @@ class Verse(BaseModel):
         parts = [self.text_name, self.sthana, self.adhyaya, self.verse]
         return " · ".join(p for p in parts if p)
 
-    def search_text(self) -> str:
-        return " ".join([self.text_name, self.translation, self.iast, self.sanskrit, " ".join(self.tags)])
+    def context(self) -> str:
+        """Book · section · chapter title, e.g. 'Sushruta Samhita · Chikitsa Sthana · Ch. 11: the medical
+        treatment of Prameha'. Many passages never name their topic ('Articles of diet: old rice,
+        barley…'), so retrieval indexes this context together with the passage text."""
+        name = re.sub(r"\s*\((tr\.[^)]*|to verify)\)", "", self.text_name)
+        return " · ".join(p for p in [name, self.sthana, self.adhyaya] if p)
+
+    def search_text(self, contextual: bool = False) -> str:
+        parts = [self.text_name, self.translation, self.iast, self.sanskrit, " ".join(self.tags)]
+        if contextual:
+            parts += [self.sthana, self.adhyaya]
+        return " ".join(parts)
 
 
 class Citation(BaseModel):

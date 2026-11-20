@@ -73,9 +73,18 @@ class Settings:
     # "hybrid" (BM25 + multilingual dense, fused), "bm25", or "auto" (hybrid if transformers is installed).
     retriever: str = "auto"
     embed_model_id: str = "intfloat/multilingual-e5-small"
+    # Index each passage with its section + chapter title; expand question words with the
+    # texts' own terms; weight of the dense ranking in rank fusion (BM25 = 1). scripts/eval_retrieval.py
+    contextual_index: bool = True
+    query_expansion: bool = False  # measured: hurt recall (0.972 -> 0.917) on the pilot set
+    dense_weight: float = 1.0
     # Cosine similarity of the best dense hit needed to answer (calibrated on the pilot gold set:
     # on-topic >= 0.856, out-of-scope <= 0.847).
     dense_min_score: float = 0.85
+    # ...or a moderately high dense score backed by real keyword evidence (contextual index;
+    # pilot set: on-topic dense >= 0.836 with BM25 >= 9.05, out-of-scope BM25 <= 7.8).
+    dense_soft_min_score: float = 0.83
+    bm25_support_score: float = 8.5
     # Drop passages scoring below this fraction of the best hit (keeps off-topic text out of context).
     relative_score_cutoff: float = 0.5
     # Fraction of a claim's content words that must appear in a cited verse.
@@ -125,7 +134,12 @@ class Settings:
             per_passage_count=int(_env("PER_PASSAGE_COUNT", str(d.per_passage_count))),
             per_passage_tokens=int(_env("PER_PASSAGE_TOKENS", str(d.per_passage_tokens))),
             embed_model_id=_env("EMBED_MODEL_ID", d.embed_model_id),
+            contextual_index=_env_bool("CONTEXTUAL_INDEX", d.contextual_index),
+            query_expansion=_env_bool("QUERY_EXPANSION", d.query_expansion),
+            dense_weight=float(_env("DENSE_WEIGHT", str(d.dense_weight))),
             dense_min_score=float(_env("DENSE_MIN_SCORE", str(d.dense_min_score))),
+            dense_soft_min_score=float(_env("DENSE_SOFT_MIN_SCORE", str(d.dense_soft_min_score))),
+            bm25_support_score=float(_env("BM25_SUPPORT_SCORE", str(d.bm25_support_score))),
             support_threshold=float(_env("SUPPORT_THRESHOLD", str(d.support_threshold))),
             attribute_uncited=_env_bool("ATTRIBUTE_UNCITED", d.attribute_uncited),
             support_scorer=_env("SUPPORT_SCORER", d.support_scorer).lower(),
