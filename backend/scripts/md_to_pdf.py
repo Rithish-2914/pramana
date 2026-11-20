@@ -1,6 +1,8 @@
 """Render a Markdown document to an A4 PDF via headless Microsoft Edge (or Chrome).
 
-    .venv/Scripts/python scripts/md_to_pdf.py ../docs/phase1_proposal.md ../docs/Pramana_Phase1_Proposal.pdf
+    .venv/Scripts/python scripts/md_to_pdf.py ../docs/phase1_proposal.md ../docs/Pramana_Phase1_Proposal.pdf [--bw]
+
+--bw renders black-and-white (no colour fills; colour emoji replaced by plain symbols).
 
 Placeholders such as `<TEAM-ID>` are highlighted so nothing unfinished is submitted by mistake.
 """
@@ -49,16 +51,36 @@ em { color: #2b3a33; }
 """
 
 
-def render(md_text: str, title: str) -> str:
+# Black-and-white print: black text and rules, no coloured fills, colour emoji replaced.
+BW_CSS = """
+body, em { color: #000; }
+h1, h2, h3 { color: #000; }
+h2 { border-bottom: 1.5px solid #000; }
+blockquote { background: none; border-left: 3px solid #000; }
+th { background: none; border-bottom: 1.5px solid #000; }
+th, td { border-color: #777; }
+code, pre { background: none; }
+pre { border-color: #777; }
+hr { border-top-color: #777; }
+.placeholder { background: none; color: #000; border: 1px dashed #000; }
+"""
+BW_TEXT = {"✅": "✓", "🔨": "…", "❌": "✗"}
+
+
+def render(md_text: str, title: str, bw: bool = False) -> str:
+    if bw:
+        for emoji, plain in BW_TEXT.items():
+            md_text = md_text.replace(emoji, plain)
     body = markdown.markdown(md_text, extensions=["tables", "fenced_code", "sane_lists"])
     # Highlight unfinished placeholders like <TEAM-ID> or <NAME, BAMS/MD/PhD, Institution>
     # ("…" excluded so real content like `<context>…<user>…<assistant>` is not flagged)
     body = re.sub(r"<code>(&lt;[^<…]{1,60}?&gt;)</code>", r'<span class="placeholder">\1</span>', body)
+    css = CSS + (BW_CSS if bw else "")
     return (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{html.escape(title)}</title>"
-            f"<style>{CSS}</style></head><body>{body}</body></html>")
+            f"<style>{css}</style></head><body>{body}</body></html>")
 
 
-def main(src: str, dst: str) -> int:
+def main(src: str, dst: str, bw: bool = False) -> int:
     src_p, dst_p = Path(src).resolve(), Path(dst).resolve()
     text = src_p.read_text(encoding="utf-8")
     title = next((l.lstrip("# ").strip() for l in text.splitlines() if l.startswith("# ")), src_p.stem)
@@ -68,7 +90,7 @@ def main(src: str, dst: str) -> int:
         return 1
     with tempfile.TemporaryDirectory() as tmp:
         page = Path(tmp) / "doc.html"
-        page.write_text(render(text, title), encoding="utf-8")
+        page.write_text(render(text, title, bw=bw), encoding="utf-8")
         cmd = [browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                f"--user-data-dir={Path(tmp) / 'profile'}", f"--print-to-pdf={dst_p}", page.as_uri()]
         subprocess.run(cmd, check=True, capture_output=True, timeout=120)
@@ -80,6 +102,7 @@ def main(src: str, dst: str) -> int:
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
+    args = [a for a in sys.argv[1:] if a != "--bw"]
+    if len(args) != 2:
         sys.exit(__doc__)
-    sys.exit(main(sys.argv[1], sys.argv[2]))
+    sys.exit(main(args[0], args[1], bw="--bw" in sys.argv))
