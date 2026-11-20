@@ -1,7 +1,7 @@
 # Pramana: Technical & Clinical Report (Phase 2 draft)
 
 **AyushTech Innovate · Techfest 2026-27** · Repository: `github.com/Rithish-2914/pramana` (MIT)
-Team ID: `<TEAM-ID>` · Ayurveda lead: `<NAME>` · Engineering: `<NAMES>`
+Team ID: TM-A600D0EF501 · Team leader: Bajjuri Rithish (B.Tech IT, VIT Vellore) · Ayurveda lead: Pratibhajyot (BAMS, Govt. Ayurvedic College, Patiala, Punjab) · Members: Pavan Aadarsh (B.Tech CSE, VIT Vellore), Chirumerla Sri Likitha (B.Tech Health Science)
 *Draft of 2026-11-19. Numbers come from `backend/scripts/evaluate.py` on the 45-question pilot gold set; the final report uses the expert-reviewed set.*
 
 ---

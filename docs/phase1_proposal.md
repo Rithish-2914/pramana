@@ -2,7 +2,10 @@
 
 **AyushTech Innovate · Techfest 2026-27 · Phase 1: Concept, Architecture & Clinical Grounding Proposal**
 
-Team ID: `<TEAM-ID>` · Team Leader: `<NAME>` · Ayurveda member: `<NAME, BAMS/MD/PhD, Institution>` · Engineering members: `<NAMES>`  
+**Team ID:** TM-A600D0EF501  
+**Team Leader:** Bajjuri Rithish (B.Tech IT, VIT Vellore)  
+**Ayurveda member:** Pratibhajyot (BAMS, Govt. Ayurvedic College, Patiala, Punjab)  
+**Members:** Pavan Aadarsh (B.Tech CSE, VIT Vellore) · Chirumerla Sri Likitha (B.Tech Health Science)  
 Repository: `github.com/Rithish-2914/pramana` (MIT; public before 1 Dec)
 
 > *Pramana* (प्रमाण): a valid means of knowledge. Charaka counts *Aptopadesha* (authoritative textual testimony) as one of them. Pramana applies the same rule to AI: **if a claim cannot be traced to a classical verse, it is not shown.**
@@ -136,8 +139,8 @@ Hindi questions are translated to English for retrieval and verification; the ve
 | 2–14 Dec | More verified chapters, polish, finale rehearsal |
 
 ## 10. Team roles
-- **Ayurveda lead** (`<name>`): corpus verification, gold questions, safety rule sign-off, clinical validation, finale clinical presentation.
-- **Engineering** (`<names>`): AyurParam serving, retrieval, verifier, safety engine, UI, deployment, evaluation.
+- **Ayurveda lead** (Pratibhajyot, BAMS): corpus verification, gold questions, safety rule sign-off, clinical validation, finale clinical presentation.
+- **Engineering** (Bajjuri Rithish, Pavan Aadarsh, Chirumerla Sri Likitha): AyurParam serving, retrieval, verifier, safety engine, UI, deployment, evaluation.
 
 ## 11. Risks and mitigations
 
