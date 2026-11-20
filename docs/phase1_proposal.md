@@ -22,13 +22,13 @@ Repository: `github.com/Rithish-2914/pramana` (MIT; public before 1 Dec)
 
 | # | Capability | Status (20 Nov) |
 |---|---|---|
-| 1 | **Answers grounded in classical text.** AyurParam answers from retrieved verses; every sentence is cited to text · sthana · adhyaya · verse, with Sanskrit (Devanagari) and English shown | ✅ Working |
-| 2 | **Claim-level verification.** Each sentence is checked by a natural-language-inference model: does the cited passage actually entail it? Unsupported, uncited or invented-citation sentences are removed | ✅ Working (0 wrong claims accepted on 27 labelled pairs, vs 3 for word overlap) |
-| 3 | **Verbatim quotes.** The key sentences of the retrieved verses are quoted word for word and cited, so every on-topic question gets text that is correct by construction, even when AyurParam's own wording fails verification | ✅ Working |
-| 4 | **Safety Guard.** Deterministic rules for pregnancy, children and the elderly, season, Anupana, incompatible foods (Viruddha Ahara) and herb–drug interactions, plus red-flag referral. The LLM cannot override them | ✅ Engine working; rules being expanded from the texts, under clinical review |
-| 5 | **Samprapti graph.** Nidana → Dosha → Dushya → Srotas → Rupa as an interactive graph; every edge is a claim checked against its verse | ✅ Prototype: Prameha (19/20 edges verified), Viruddha Ahara (11/13) |
-| 6 | **Hindi questions and answers.** Verification stays in English; each Hindi sentence is checked by translating it back | ✅ Prototype |
-| 7 | **Expert review loop.** The Ayurveda lead marks each passage yes / fix / wrong in a spreadsheet; the app applies the decisions and shows verification status | ✅ Working |
+| 1 | **Answers grounded in classical text.** AyurParam answers from retrieved verses; every sentence is cited to text · sthana · adhyaya · verse, with Sanskrit (Devanagari) and English shown | Working |
+| 2 | **Claim-level verification.** Each sentence is checked by a natural-language-inference model: does the cited passage actually entail it? Unsupported, uncited or invented-citation sentences are removed | Working (0 wrong claims accepted on 27 labelled pairs, vs 3 for word overlap) |
+| 3 | **Verbatim quotes.** The key sentences of the retrieved verses are quoted word for word and cited, so every on-topic question gets text that is correct by construction, even when AyurParam's own wording fails verification | Working |
+| 4 | **Safety Guard.** Deterministic rules for pregnancy, children and the elderly, season, Anupana, incompatible foods (Viruddha Ahara) and herb-drug interactions, plus red-flag referral. The LLM cannot override them | Engine working; rules being expanded from the texts, under clinical review |
+| 5 | **Samprapti graph.** Nidana → Dosha → Dushya → Srotas → Rupa as an interactive graph; every edge is a claim checked against its verse | Prototype: Prameha (19/20 edges verified), Viruddha Ahara (11/13) |
+| 6 | **Hindi questions and answers.** Verification stays in English; each Hindi sentence is checked by translating it back | Prototype |
+| 7 | **Expert review loop.** The Ayurveda lead marks each passage yes / fix / wrong in a spreadsheet; the app applies the decisions and shows verification status | Working |
 
 **Modes:** *Clinical* (Vaidya), *Study* (BAMS student: verse lookup and cross-text comparison), *Public* (Dinacharya/Ritucharya only; never diagnoses or prescribes; red-flag symptoms trigger an emergency referral).
 
@@ -36,16 +36,16 @@ Repository: `github.com/Rithish-2914/pramana` (MIT; public before 1 Dec)
 
 | Source | Coverage | Licence |
 |---|---|---|
-| **Sushruta Samhita**, English tr. K. L. Bhishagratna (1907–1916), from archive.org scans | 171 of 186 chapters, 4,061 passages, all six sthanas | Public domain |
-| **Charaka Samhita**, Sanskrit, ed. Trikamji (Chaukhambha 1994), e-text via GRETIL (Göttingen) | 11 chapters, 899 verses (Devanagari + IAST); Su 26.80–106 translated, more in progress | CC BY-NC-SA 4.0 |
+| **Sushruta Samhita**, English tr. K. L. Bhishagratna (1907-1916), from archive.org scans | 171 of 186 chapters, 4,061 passages, all six sthanas | Public domain |
+| **Charaka Samhita**, Sanskrit, ed. Trikamji (Chaukhambha 1994), e-text via GRETIL (Göttingen) | 11 chapters, 899 verses (Devanagari + IAST); Su 26.80-106 translated, more in progress | CC BY-NC-SA 4.0 |
 
 Parsing the scans was the hard part. Running headers, page numbers and OCR errors ("Now vvc shall" for "we") were cleaned automatically, and **chapters whose boundaries couldn't be confirmed were excluded rather than mislabelled**. Every passage records its edition, licence and the scan it came from (`data/LINEAGE.md`). We found no openly licensed digital Madhava Nidana or Chakradatta; we will ask the organisers whether the CCRAS e-Samhita may be used.
 
 **Demo topics** (well covered by the corpus, safety-relevant):
 
-- **Prameha:** causes, types, premonitory signs, treatment (Sushruta Ni 6, Ci 11–12)
+- **Prameha:** causes, types, premonitory signs, treatment (Sushruta Ni 6, Ci 11-12)
 - **Garbhini Paricharya:** month-by-month care in pregnancy (Sushruta Sha 10)
-- **Viruddha Ahara:** incompatible foods (Charaka Su 26.80–106; Sushruta Su 20)
+- **Viruddha Ahara:** incompatible foods (Charaka Su 26.80-106; Sushruta Su 20)
 
 ## 4. Architecture
 
@@ -56,7 +56,7 @@ Web frontend (question, patient context, verified answer, per-claim status, vers
 | 0. Language | Hindi question → English (NLLB-200 + Ayurveda term glossary); the verified answer is translated back to Hindi at the end |
 | 1. Safety (question) | Red-flag symptoms (English and Hindi) → stop and refer to emergency care |
 | 2. Retrieval | BM25 + multilingual embeddings over passages indexed with their chapter titles → top 5; refuse if the question is off-topic |
-| 3. Generation | AyurParam (2.9B, 4-bit, native `<context>…<user>…<assistant>` format) writes an answer from the retrieved verses |
+| 3. Generation | AyurParam (2.9B, 4-bit, native `<context>...<user>...<assistant>` format) writes an answer from the retrieved verses |
 | 4. Verification | Split into claims → NLI entailment against the cited verse (and the preceding verse) → keep only claims with P(entail) ≥ 0.98 that also pass number, list and language checks |
 | 5. Quotes | Add the key sentences of the top verses, word for word, with citations |
 | 6. Safety (answer) | Rule engine over claims and quotes → block / warn / refer, citing each rule's source |
@@ -78,7 +78,7 @@ Web frontend (question, patient context, verified answer, per-claim status, vers
 
 We chose the strict threshold: a rejected true claim is harmless because the verse itself is quoted instead (§2), while an accepted wrong claim is not.
 
-All claims of an answer are scored in one batch (about 0.5–1 s).
+All claims of an answer are scored in one batch (about 0.5-1 s).
 
 ### 4.3 Pilot results (45 questions: Prameha, pregnancy care, incompatible foods; safety and off-topic cases)
 | Measure | Result |
@@ -98,9 +98,9 @@ These figures come from the pilot set before clinical review; the Phase 2 report
 | Pregnancy (*Garbhini*) | Hard block on Shodhana procedures and Tikshna/Ushna drugs; rules cited to Sushruta Sha 10 |
 | Children / elderly | Dose and procedure warnings; "Vaidya review required" |
 | Season (*Ritu*) | Season-specific restrictions (Charaka Su 26.89 incompatibility by time) |
-| **Viruddha Ahara** | Incompatible combinations from Charaka Su 26.82–99: fish + milk, honey + ghee in equal quantity, hot honey, sour + milk… → warning with the verse |
-| Herb–drug interaction | Anticoagulants, antidiabetics → warning; coordinate with the prescribing doctor |
-| Red flags | Chest pain, bleeding, seizures… → stop and refer to emergency care |
+| **Viruddha Ahara** | Incompatible combinations from Charaka Su 26.82-99: fish + milk, honey + ghee in equal quantity, hot honey, sour + milk... → warning with the verse |
+| Herb-drug interaction | Anticoagulants, antidiabetics → warning; coordinate with the prescribing doctor |
+| Red flags | Chest pain, bleeding, seizures... → stop and refer to emergency care |
 | Public users | No diagnosis or prescription; disclaimer on every screen |
 
 Every rule cites its source and is signed off by the Ayurveda lead (`reviewed_by`). Unreviewed rules are flagged in the UI.
@@ -132,11 +132,11 @@ Hindi questions are translated to English for retrieval and verification; the ve
 
 | Dates | Milestone |
 |---|---|
-| ✅ 16–20 Nov | Working app; AyurParam integration; corpus (Sushruta + Charaka); NLI verifier; cited safety rules; hybrid retrieval; verbatim quotes; Hindi; Samprapti graphs; 45-question pilot evaluation |
-| 20–26 Nov | Clinical review of 149 demo passages and all safety rules; gold set extended to ~200 questions |
-| 27–30 Nov | Final evaluation; hosted demo; technical-clinical report |
+| 16-20 Nov (done) | Working app; AyurParam integration; corpus (Sushruta + Charaka); NLI verifier; cited safety rules; hybrid retrieval; verbatim quotes; Hindi; Samprapti graphs; 45-question pilot evaluation |
+| 20-26 Nov | Clinical review of 149 demo passages and all safety rules; gold set extended to ~200 questions |
+| 27-30 Nov | Final evaluation; hosted demo; technical-clinical report |
 | 1 Dec | Phase 2 submission |
-| 2–14 Dec | More verified chapters, polish, finale rehearsal |
+| 2-14 Dec | More verified chapters, polish, finale rehearsal |
 
 ## 10. Team roles
 - **Ayurveda lead** (Pratibhajyot, BAMS): corpus verification, gold questions, safety rule sign-off, clinical validation, finale clinical presentation.

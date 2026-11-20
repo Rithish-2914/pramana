@@ -73,8 +73,8 @@ def render(md_text: str, title: str, bw: bool = False) -> str:
             md_text = md_text.replace(emoji, plain)
     body = markdown.markdown(md_text, extensions=["tables", "fenced_code", "sane_lists"])
     # Highlight unfinished placeholders like <TEAM-ID> or <NAME, BAMS/MD/PhD, Institution>
-    # ("…" excluded so real content like `<context>…<user>…<assistant>` is not flagged)
-    body = re.sub(r"<code>(&lt;[^<…]{1,60}?&gt;)</code>", r'<span class="placeholder">\1</span>', body)
+    # (only simple names, so real content like `<context>...<user>...<assistant>` is not flagged)
+    body = re.sub(r"<code>(&lt;[A-Za-z][A-Za-z0-9 ,/\-]{0,58}&gt;)</code>", r'<span class="placeholder">\1</span>', body)
     css = CSS + (BW_CSS if bw else "")
     return (f"<!doctype html><html lang='en'><head><meta charset='utf-8'><title>{html.escape(title)}</title>"
             f"<style>{css}</style></head><body>{body}</body></html>")
@@ -94,7 +94,7 @@ def main(src: str, dst: str, bw: bool = False) -> int:
         cmd = [browser, "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
                f"--user-data-dir={Path(tmp) / 'profile'}", f"--print-to-pdf={dst_p}", page.as_uri()]
         subprocess.run(cmd, check=True, capture_output=True, timeout=120)
-    left = re.findall(r"`(<[^`…]{1,60}>)`", text)
+    left = re.findall(r"`(<[A-Za-z][A-Za-z0-9 ,/\-]{0,58}>)`", text)
     print(f"Wrote {dst_p} ({dst_p.stat().st_size // 1024} KB)")
     if left:
         print("Placeholders still to fill:", ", ".join(dict.fromkeys(left)))
