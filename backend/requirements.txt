@@ -6,3 +6,5 @@ httpx>=0.27
 pytest>=8.0
 # Corpus build scripts (IAST -> Devanagari)
 indic-transliteration>=2.3
+# Docs: Markdown -> PDF (scripts/md_to_pdf.py)
+markdown>=3.5
