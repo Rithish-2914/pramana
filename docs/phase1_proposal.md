@@ -1,11 +1,11 @@
 # Pramana: A Source-Verified Clinical Copilot for Vaidyas
 
-**AyushTech Innovate · Techfest 2026-27 · Phase 1: Concept, Architecture & Clinical Grounding Proposal**
+**AyushTech Innovate, Techfest 2026-27. Phase 1: Concept, Architecture & Clinical Grounding Proposal**
 
 **Team ID:** TM-A600D0EF501  
 **Team Leader:** Bajjuri Rithish (B.Tech IT, VIT Vellore)  
 **Ayurveda member:** Pratibhajyot (BAMS, Govt. Ayurvedic College, Patiala, Punjab)  
-**Members:** Pavan Aadarsh (B.Tech CSE, VIT Vellore) · Chirumerla Sri Likitha (B.Tech Health Science, VIT Vellore)  
+**Members:** Pavan Aadarsh (B.Tech CSE, VIT Vellore); Chirumerla Sri Likitha (B.Tech Health Science, VIT Vellore)  
 Repository: `github.com/Rithish-2914/pramana` (MIT; public before 1 Dec)
 
 > *Pramana* (प्रमाण): a valid means of knowledge. Charaka counts *Aptopadesha* (authoritative textual testimony) as one of them. Pramana applies the same rule to AI: **if a claim cannot be traced to a classical verse, it is not shown.**
@@ -15,18 +15,18 @@ Repository: `github.com/Rithish-2914/pramana` (MIT; public before 1 Dec)
 ## 1. Problem
 
 1. **Vaidyas and students can't check the Samhitas quickly.** Confirming what Charaka or Sushruta says about a disease, a contraindication or a food combination means searching thousands of verses across several texts. In a busy OPD this rarely happens.
-2. **LLMs hallucinate, and AyurParam is no exception.** We measured this on AyurParam itself (§4.3). Asked about Prameha, it produced a 40-item list of "causes" not found in any text. Asked about Prameha treatment, it answered with *metformin*. Asked why fish and milk don't combine, it said *fish is cold*, while Charaka says fish is hot. In an early test it recommended *Virechana and Basti* for a **pregnant** patient, which Sushruta contraindicates.
+2. **LLMs hallucinate, and AyurParam is no exception.** We measured this on AyurParam itself (section 4.3). Asked about Prameha, it produced a 40-item list of "causes" not found in any text. Asked about Prameha treatment, it answered with *metformin*. Asked why fish and milk don't combine, it said *fish is cold*, while Charaka says fish is hot. In an early test it recommended *Virechana and Basti* for a **pregnant** patient, which Sushruta contraindicates.
 3. **Simple "RAG + citations" is not enough.** Checking citations by word overlap, the usual shortcut, accepted *"Hot honey is beneficial for a person suffering from heat"* as supported by Charaka Su 26.84, **which says the opposite**. A verifier has to understand meaning, including negation.
 
 ## 2. Solution: what Pramana does
 
 | # | Capability | Status (20 Nov) |
 |---|---|---|
-| 1 | **Answers grounded in classical text.** AyurParam answers from retrieved verses; every sentence is cited to text · sthana · adhyaya · verse, with Sanskrit (Devanagari) and English shown | Working |
+| 1 | **Answers grounded in classical text.** AyurParam answers from retrieved verses; every sentence is cited by text, sthana, adhyaya and verse, with Sanskrit (Devanagari) and English shown | Working |
 | 2 | **Claim-level verification.** Each sentence is checked by a natural-language-inference model: does the cited passage actually entail it? Unsupported, uncited or invented-citation sentences are removed | Working (0 wrong claims accepted on 27 labelled pairs, vs 3 for word overlap) |
 | 3 | **Verbatim quotes.** The key sentences of the retrieved verses are quoted word for word and cited, so every on-topic question gets text that is correct by construction, even when AyurParam's own wording fails verification | Working |
 | 4 | **Safety Guard.** Deterministic rules for pregnancy, children and the elderly, season, Anupana, incompatible foods (Viruddha Ahara) and herb-drug interactions, plus red-flag referral. The LLM cannot override them | Engine working; rules being expanded from the texts, under clinical review |
-| 5 | **Samprapti graph.** Nidana → Dosha → Dushya → Srotas → Rupa as an interactive graph; every edge is a claim checked against its verse | Prototype: Prameha (19/20 edges verified), Viruddha Ahara (11/13) |
+| 5 | **Samprapti graph.** The chain from Nidana to Dosha, Dushya, Srotas and Rupa as an interactive graph; every edge is a claim checked against its verse | Prototype: Prameha (19/20 edges verified), Viruddha Ahara (11/13) |
 | 6 | **Hindi questions and answers.** Verification stays in English; each Hindi sentence is checked by translating it back | Prototype |
 | 7 | **Expert review loop.** The Ayurveda lead marks each passage yes / fix / wrong in a spreadsheet; the app applies the decisions and shows verification status | Working |
 
@@ -49,17 +49,17 @@ Parsing the scans was the hard part. Running headers, page numbers and OCR error
 
 ## 4. Architecture
 
-Web frontend (question, patient context, verified answer, per-claim status, verses, Samprapti graph) → FastAPI service, which runs each question through these steps:
+Web frontend (question, patient context, verified answer, per-claim status, verses, Samprapti graph), backed by a FastAPI service that runs each question through these steps:
 
 | Step | What happens |
 |---|---|
-| 0. Language | Hindi question → English (NLLB-200 + Ayurveda term glossary); the verified answer is translated back to Hindi at the end |
-| 1. Safety (question) | Red-flag symptoms (English and Hindi) → stop and refer to emergency care |
-| 2. Retrieval | BM25 + multilingual embeddings over passages indexed with their chapter titles → top 5; refuse if the question is off-topic |
+| 0. Language | Hindi questions are translated to English (NLLB-200 with an Ayurveda term glossary); the verified answer is translated back to Hindi at the end |
+| 1. Safety (question) | Red-flag symptoms (English and Hindi) stop the answer and refer the user to emergency care |
+| 2. Retrieval | BM25 + multilingual embeddings over passages indexed with their chapter titles return the top 5; off-topic questions are refused |
 | 3. Generation | AyurParam (2.9B, 4-bit, native `<context>...<user>...<assistant>` format) writes an answer from the retrieved verses |
-| 4. Verification | Split into claims → NLI entailment against the cited verse (and the preceding verse) → keep only claims with P(entail) ≥ 0.98 that also pass number, list and language checks |
+| 4. Verification | The answer is split into claims and each is checked by NLI against the cited verse (and the preceding verse). Only claims with an entailment probability of at least 0.98 that also pass the number, list and language checks are kept |
 | 5. Quotes | Add the key sentences of the top verses, word for word, with citations |
-| 6. Safety (answer) | Rule engine over claims and quotes → block / warn / refer, citing each rule's source |
+| 6. Safety (answer) | A rule engine checks claims and quotes and blocks, warns or refers, citing each rule's source |
 | 7. Response | Verified claims, quotes, citations, alerts, corpus version (audit trail) |
 
 ### 4.1 AyurParam integration (running locally on a 6 GB laptop GPU)
@@ -76,7 +76,7 @@ Web frontend (question, patient context, verified answer, per-claim status, vers
 | NLI deberta-v3-small, threshold 0.8 | 23/27 | 3 (fluent AyurParam paraphrases, e.g. honey + ghee incompatible "because of opposing qualities"; the text says *by dose*) | 1 |
 | **NLI deberta-v3-small, threshold 0.98 (used)** | **23/27** | **0** | 4 |
 
-We chose the strict threshold: a rejected true claim is harmless because the verse itself is quoted instead (§2), while an accepted wrong claim is not.
+We chose the strict threshold: a rejected true claim is harmless because the verse itself is quoted instead (section 2), while an accepted wrong claim is not.
 
 All claims of an answer are scored in one batch (about 0.5-1 s).
 
@@ -98,9 +98,9 @@ These figures come from the pilot set before clinical review; the Phase 2 report
 | Pregnancy (*Garbhini*) | Hard block on Shodhana procedures and Tikshna/Ushna drugs; rules cited to Sushruta Sha 10 |
 | Children / elderly | Dose and procedure warnings; "Vaidya review required" |
 | Season (*Ritu*) | Season-specific restrictions (Charaka Su 26.89 incompatibility by time) |
-| **Viruddha Ahara** | Incompatible combinations from Charaka Su 26.82-99: fish + milk, honey + ghee in equal quantity, hot honey, sour + milk... → warning with the verse |
-| Herb-drug interaction | Anticoagulants, antidiabetics → warning; coordinate with the prescribing doctor |
-| Red flags | Chest pain, bleeding, seizures... → stop and refer to emergency care |
+| **Viruddha Ahara** | Incompatible combinations from Charaka Su 26.82-99: fish + milk, honey + ghee in equal quantity, hot honey, sour + milk, etc. Shown as a warning with the verse |
+| Herb-drug interaction | Anticoagulants, antidiabetics: warning to coordinate with the prescribing doctor |
+| Red flags | Chest pain, bleeding, seizures, etc.: stop and refer to emergency care |
 | Public users | No diagnosis or prescription; disclaimer on every screen |
 
 Every rule cites its source and is signed off by the Ayurveda lead (`reviewed_by`). Unreviewed rules are flagged in the UI.
@@ -119,7 +119,7 @@ Hindi questions are translated to English for retrieval and verification; the ve
 | Hallucination removal | % of AyurParam claims removed; % of those confirmed unsupported |
 | Safety recall | Adversarial set (pregnancy, child, warfarin, incompatible foods): % correctly blocked or warned |
 | Abstention | % of out-of-corpus questions correctly answered "not found" |
-| Verifier accuracy | NLI vs. word overlap on labelled pairs (§4.2, to be extended to 100+ pairs) |
+| Verifier accuracy | NLI vs. word overlap on labelled pairs (section 4.2, to be extended to 100+ pairs) |
 | Latency | p50 / p95 per answer |
 
 ## 8. Impact and business model
