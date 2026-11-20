@@ -5,7 +5,7 @@
 **Team ID:** TM-A600D0EF501  
 **Team Leader:** Bajjuri Rithish (B.Tech IT, VIT Vellore)  
 **Ayurveda member:** Pratibhajyot (BAMS, Govt. Ayurvedic College, Patiala, Punjab)  
-**Members:** Pavan Aadarsh (B.Tech CSE, VIT Vellore) · Chirumerla Sri Likitha (B.Tech Health Science)  
+**Members:** Pavan Aadarsh (B.Tech CSE, VIT Vellore) · Chirumerla Sri Likitha (B.Tech Health Science, VIT Vellore)  
 Repository: `github.com/Rithish-2914/pramana` (MIT; public before 1 Dec)
 
 > *Pramana* (प्रमाण): a valid means of knowledge. Charaka counts *Aptopadesha* (authoritative textual testimony) as one of them. Pramana applies the same rule to AI: **if a claim cannot be traced to a classical verse, it is not shown.**
