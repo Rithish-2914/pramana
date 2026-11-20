@@ -8,7 +8,7 @@ Team ID: `<TEAM-ID>` · Ayurveda lead: `<NAME>` · Engineering: `<NAMES>`
 
 ## 1. Problem
 
-Vaidyas and students need fast, trustworthy access to what the classical texts say. LLMs, including the Ayurveda-specific AyurParam, produce fluent but unsupported text. On our pilot set, **the verifier removed 94% of the claims AyurParam generated**, because the retrieved classical passages did not support them (§6). Observed examples, all from AyurParam with the correct passages in its context:
+Vaidyas and students need fast, trustworthy access to what the classical texts say. LLMs, including the Ayurveda-specific AyurParam, produce fluent but unsupported text. On our pilot set, **the verifier removed 98% of the claims AyurParam generated**, because the retrieved classical passages did not support them (§6). Observed examples, all from AyurParam with the correct passages in its context:
 
 | Question | AyurParam wrote | Classical text |
 |---|---|---|
@@ -32,7 +32,7 @@ Pramana answers only with sentences it can verify against a classical passage, c
 question ─► language detect ─► (Hindi → English via NLLB-200 + glossary)
         ─► Safety Guard: red flags (English + Hindi) ─► refer
         ─► hybrid retrieval: BM25 ⊕ multilingual-e5 (RRF) ─► abstain if dense similarity < 0.85
-        ─► AyurParam (4-bit) answers ─► claims ─► NLI verifier (deberta-v3-small, P(entail) ≥ 0.8)
+        ─► AyurParam (4-bit) answers ─► claims ─► NLI verifier (deberta-v3-small, P(entail) ≥ 0.98)
         ─► Safety Guard: pregnancy / child / elderly / Viruddha Ahara / herb–drug rules
         ─► + verbatim key sentences from the top passages (ranked by similarity to the question)
         ─► Safety Guard on both ─► answer + citations (+ round-trip-checked Hindi translation)
@@ -71,9 +71,9 @@ question ─► language detect ─► (Hindi → English via NLLB-200 + glossar
 
 ## 5. Verification
 
-Each sentence becomes a claim. It is shown only if a cited (or best-matching) retrieved passage **entails** it with P ≥ 0.8. Claims are scored against the passage alone and preceded by the previous verse, since verses often continue a sentence. All pairs of an answer are scored in one batch (~0.5–1 s).
+Each sentence becomes a claim. It is shown only if a cited (or best-matching) retrieved passage **entails** it with P ≥ 0.98, and it passes the deterministic number, list and language checks (§6.2). Claims are scored against the passage alone and preceded by the previous verse, since verses often continue a sentence. All pairs of an answer are scored in one batch (~0.5–1 s).
 
-**Choice of verifier** (`scripts/eval_nli.py`): 20 hand-labelled claim/passage pairs. **8 are claims AyurParam actually produced** (e.g. metformin, "not safe to take dairy products with fish", "dietary modifications… increasing fiber"). **12 are test cases written by us**: faithful restatements, plus deliberate contradictions and negations of the same passages (e.g. "fish with milk is a healthy combination"). The labels come from reading each passage; they are not yet expert-reviewed.
+**Choice of model** (`scripts/eval_nli.py`, first 20 labelled pairs, threshold 0.8):
 
 | Checker | Correct | Accepted an unsupported claim |
 |---|---|---|
@@ -82,7 +82,15 @@ Each sentence becomes a claim. It is shown only if a cited (or best-matching) re
 | **NLI deberta-v3-small (used)** | **19/20** | **0** |
 | NLI deberta-v3-base | 18/20 | 1 |
 
-Remaining weakness: false negatives (a true claim rejected), e.g. on Charaka Su 26.82. These are safe failures, because the passage is then shown instead.
+**Choice of threshold.** In the end-to-end run at 0.8, reading the AyurParam sentences that passed found **4 of 7 wrong**, despite NLI scores of 0.91–0.97. For example, "honey and ghee are incompatible because they have opposing qualities" passed, but Charaka Su 26.90 says they are incompatible *by dose*. These were added to the labelled set, which now has **27 pairs**: **15 claims AyurParam actually produced** and **12 written by us** (faithful restatements and deliberate contradictions of the same passages). Labels come from reading each passage and are not yet expert-reviewed.
+
+| Checker (27 pairs) | Correct | Accepted a wrong claim | Rejected a true claim |
+|---|---|---|---|
+| Word overlap | 19/27 | 3 | 5 |
+| NLI small, threshold 0.8 | 23/27 | 3 (all real AyurParam paraphrases) | 1 |
+| **NLI small, threshold 0.98 (used)** | **23/27** | **0** | 4 |
+
+The strict threshold has the same accuracy but moves every error to the safe side: a rejected true claim costs nothing, because the verse is quoted instead (§6.3). The threshold was chosen after seeing these cases, so it must be re-checked on the expert-reviewed set.
 
 ## 6. Evaluation (pilot gold set, 45 questions)
 
@@ -92,9 +100,13 @@ Categories: 31 normal (incl. 4 Hindi), 9 safety (pregnant, child, warfarin, metf
 | Retriever | Recall@5 | MRR | Hindi Recall@5 |
 |---|---|---|---|
 | BM25 only | 0.61 | 0.47 | 0.00 |
-| **Hybrid BM25 + multilingual-e5-small** | **0.83** | **0.67** | **1.00** |
+| Hybrid BM25 + multilingual-e5-small | 0.83 | 0.67 | 1.00 |
+| **Hybrid, passages indexed with their chapter titles (used)** | **0.97** | **0.80** | **1.00** |
+| … plus query expansion (Ayurvedic synonyms) | 0.92 | 0.79 | — |
 
-Answerability: BM25 scores could not separate on-topic from off-topic questions ("How do I repair my laptop screen?" scored above several Prameha questions). Dense similarity could: on-topic ≥ 0.856, out-of-scope ≤ 0.847, so the threshold is 0.85. The margin is thin and will be recalibrated on the full set.
+**Contextual indexing.** Many passages never name their topic. The Prameha diet passage (Sushruta Ci 11.4) begins "Articles of diet: old rice, barley…", and the premonitory-signs passage lists symptoms without saying "Prameha". Indexing each passage together with its section and chapter title ("Chikitsa Sthana · the medical treatment of Prameha") fixed 5 of the 6 retrieval misses. A hand-made synonym map (causes → nidana…) made retrieval worse and is switched off (`scripts/eval_retrieval.py`).
+
+**Answerability** (is the question about the indexed texts?). BM25 alone could not separate on-topic from off-topic questions ("How do I repair my laptop screen?" scored above several Prameha questions). Once passages were indexed with titles, dense similarity alone could not either: "Can a pregnant woman do heavy exercise…" scored 0.836, while "What is the dose of paracetamol for fever?" scored 0.841. The rule is therefore: answer if dense ≥ 0.85, **or** dense ≥ 0.83 with keyword evidence BM25 ≥ 8.5 (paracetamol: 7.8; the lowest on-topic question: 9.05). That is correct on all 45 pilot questions, but the margins are thin and must be recalibrated on the full set.
 
 ### 6.2 End to end with AyurParam
 | Metric | NLI only | Per-passage generation | **NLI + deterministic checks (final)** |
@@ -130,12 +142,18 @@ None was dangerous, but all three passed NLI. Two more deterministic checks now 
 
 Only 13% of normal questions got a verified AyurParam sentence. Rather than loosen verification, each answer now also **quotes the key sentences of the retrieved passages**: the top 2 sentences from the top 3 passages, ranked by multilingual-e5 similarity to the question. OCR debris, chapter openings and lead-ins such as "…in the following manner." are filtered out. Quotes go through the same safety rules: for the pregnant patient and the 6-year-old in the safety set, quotes recommending Vamana/Virechana were **blocked** (2 each). Quotes are disabled in public mode, where only lifestyle guidance is allowed.
 
-| Metric (pilot set, final code) | Value |
-|---|---|
-| Normal questions with verified content | **31/31 (1.00)** |
-| … with an AyurParam sentence that passed verification | 4/31 (0.13) |
-| … answered by quotes only | 27/31 (0.87) |
-| Safety recall / out-of-scope abstention | 1.00 / 1.00 |
+| Metric (pilot set) | Quotes added (NLI 0.8) | **Final: contextual retrieval + NLI 0.98** |
+|---|---|---|
+| Retrieval Recall@5 | 0.83 | **0.97** |
+| Normal questions with verified content | 31/31 | **30/31** |
+| … with an AyurParam sentence that passed verification | 4/31 | 2/31 |
+| … answered by quotes only | 27/31 | 28/31 |
+| AyurParam sentences shown that are correct (our reading) | — | **2/2** |
+| AyurParam claims removed | 94% | 98% |
+| Safety recall / out-of-scope abstention | 1.00 / 1.00 | **1.00 / 1.00** |
+| Latency p50 / p95 | — | 4.4 s / 23.9 s |
+
+The one unanswered question ("Which fish may never be eaten with milk?") lost its only content when the threshold was raised: AyurParam's correct sentence about the chilichima fish scored 0.935, and no quote passed the similarity floor. That is the cost of the strict threshold.
 
 **What "verbatim" means here:**
 - **Sushruta quotes** are Bhishagratna's published 1907–1916 translation, word for word (including any OCR errors).
@@ -149,18 +167,18 @@ The UI marks every passage as unverified until the Ayurveda lead approves it.
 |---|---|---|
 | Answers the question | **19** | Kapha's ten types (Ni 6.6); milk is cold and fish is hot (Charaka 26.82); heated honey is harmful (Su 45) |
 | Related but incomplete | 4 | a premonitory-symptom sentence that doesn't list them |
-| Off-target | 4 | "Causes of Prameha" → a sentence about Madhumeha being incurable, because the causes passage (Ni 6.2) was not retrieved |
+| Off-target | 4 | "Causes of Prameha" → a sentence about Madhumeha being incurable |
 
-Similarity scores could not separate relevant from off-target quotes (both ~0.86–0.88), so this is a retrieval and ranking limit, not something a threshold fixes. To be confirmed by the Ayurveda lead (`data/review/claims_for_review.csv`, column `source`).
+This reading was done before contextual retrieval. Retrieval now finds the causes passage (Ni 6.2), but the quote selector still ranks the Madhumeha sentence higher: similarity scores could not separate relevant from off-target quotes (both ~0.86–0.88). Better sentence ranking (e.g. a cross-encoder reranker) is the next step. To be confirmed by the Ayurveda lead (`data/review/claims_for_review.csv`, column `source`).
 
-**Latency.** The evaluation ran with the laptop on battery, which throttles the CPU and GPU: English median 11.5 s. Re-timed directly on the same machine, English answers take **4–8 s**. Hindi answers are slower, because NLLB translates each quoted sentence on the CPU and back for the round-trip check: about 6 s per two sentences.
+**Latency.** One evaluation run happened on battery power, which throttles the laptop (English median 11.5 s). The final run gives a median of **4.4 s**; the p95 of 24 s is mostly Hindi questions. Hindi answers are slower, because NLLB translates each quoted sentence on the CPU and back for the round-trip check: about 6 s per two sentences.
 
 ### 6.4 Samprapti graphs
 Every edge is checked by the same verifier against its cited passage: **Prameha 19/20 edges verified; Viruddha Ahara 11/13.** Unverified edges are drawn dashed and shown to the reviewer.
 
 ### 6.5 Still to measure (needs the expert)
 - **Citation precision:** `data/review/claims_for_review.csv` lists every claim the system showed in the final run, with its passage, for yes/no labelling by the Ayurveda lead.
-- **Verifier labels:** expert review of the 20 labelled pairs, and more pairs drawn from real output.
+- **Verifier labels:** expert review of the 27 labelled pairs, and more pairs drawn from real output, to re-check the 0.98 threshold.
 - **Gold set** extended from 45 to ~200 questions, with more Hindi.
 
 ## 7. Medical safety
@@ -201,7 +219,7 @@ NLLB-200 is CC BY-NC 4.0, the same non-commercial restriction as the Charaka e-t
 
 ## 9. Limitations
 
-1. **AyurParam's grounding is weak:** 94% of its claims are removed, and only 13% of normal pilot questions get a verified AyurParam sentence. Verbatim quotes now answer every normal pilot question, but quotes are archaic 1907 English rather than a modern summary, and about 1 in 7 is off-target (§6.3). A stronger or fine-tuned generator remains the main open problem.
+1. **AyurParam's grounding is weak:** 98% of its claims are removed, and at the strict threshold only 2 of 31 normal pilot questions get a verified AyurParam sentence. Verbatim quotes answer 30 of 31, but they are archaic 1907 English rather than a modern summary, and some are off-target (§6.3). A stronger or fine-tuned generator remains the main open problem.
 2. **The corpus is unverified:** OCR errors and AI-drafted translations await expert review (149 passages queued).
 3. **Thin abstention margin** on dense similarity (0.009 on the pilot set).
 4. **NLI false negatives** on some archaic phrasings.
@@ -223,5 +241,5 @@ bash scripts/install_torch_cuda.sh && pip install -r requirements-gpu.txt
 python scripts/build_sushruta_corpus.py && python scripts/build_caraka_corpus.py
 python scripts/eval_nli.py              # verifier comparison
 python scripts/evaluate.py --llm transformers   # §6 metrics
-pytest                                  # 61 tests
+pytest                                  # 64 tests
 ```

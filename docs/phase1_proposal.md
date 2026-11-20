@@ -20,7 +20,7 @@ Repository: `github.com/Rithish-2914/pramana` (MIT; public before 1 Dec)
 | # | Capability | Status (20 Nov) |
 |---|---|---|
 | 1 | **Answers grounded in classical text.** AyurParam answers from retrieved verses; every sentence is cited to text · sthana · adhyaya · verse, with Sanskrit (Devanagari) and English shown | ✅ Working |
-| 2 | **Claim-level verification.** Each sentence is checked by a natural-language-inference model: does the cited passage actually entail it? Unsupported, uncited or invented-citation sentences are removed | ✅ Working (19/20 vs 14/20 for word overlap; 0 false accepts) |
+| 2 | **Claim-level verification.** Each sentence is checked by a natural-language-inference model: does the cited passage actually entail it? Unsupported, uncited or invented-citation sentences are removed | ✅ Working (0 wrong claims accepted on 27 labelled pairs, vs 3 for word overlap) |
 | 3 | **Verbatim quotes.** The key sentences of the retrieved verses are quoted word for word and cited, so every on-topic question gets text that is correct by construction, even when AyurParam's own wording fails verification | ✅ Working |
 | 4 | **Safety Guard.** Deterministic rules for pregnancy, children and the elderly, season, Anupana, incompatible foods (Viruddha Ahara) and herb–drug interactions, plus red-flag referral. The LLM cannot override them | ✅ Engine working; rules being expanded from the texts, under clinical review |
 | 5 | **Samprapti graph.** Nidana → Dosha → Dushya → Srotas → Rupa as an interactive graph; every edge is a claim checked against its verse | ✅ Prototype: Prameha (19/20 edges verified), Viruddha Ahara (11/13) |
@@ -54,7 +54,7 @@ Web frontend (question, patient context, verified answer, per-claim status, vers
 | 1. Safety (question) | Red-flag symptoms (English and Hindi) → stop and refer to emergency care |
 | 2. Retrieval | BM25 + multilingual embeddings over passages indexed with their chapter titles → top 5; refuse if the question is off-topic |
 | 3. Generation | AyurParam (2.9B, 4-bit, native `<context>…<user>…<assistant>` format) writes an answer from the retrieved verses |
-| 4. Verification | Split into claims → NLI entailment against the cited verse (and the preceding verse) → keep only claims with P(entail) ≥ 0.8 that also pass number, list and language checks |
+| 4. Verification | Split into claims → NLI entailment against the cited verse (and the preceding verse) → keep only claims with P(entail) ≥ 0.98 that also pass number, list and language checks |
 | 5. Quotes | Add the key sentences of the top verses, word for word, with citations |
 | 6. Safety (answer) | Rule engine over claims and quotes → block / warn / refer, citing each rule's source |
 | 7. Response | Verified claims, quotes, citations, alerts, corpus version (audit trail) |
@@ -65,12 +65,15 @@ Web frontend (question, patient context, verified answer, per-claim status, vers
 - We also tried asking AyurParam about one passage at a time; it answered fewer questions and was six times slower, so it was dropped. What worked was adding **verbatim quotes** next to AyurParam's verified sentences.
 
 ### 4.2 Why NLI verification (measured)
-20 hand-labelled claim/passage pairs: 8 claims AyurParam actually produced, plus 12 test cases we wrote (faithful restatements and deliberate contradictions of the same passages):
+27 hand-labelled claim/passage pairs: 15 claims AyurParam actually produced, plus 12 test cases we wrote (faithful restatements and deliberate contradictions of the same passages):
 
-| Checker | Correct | Accepted an unsupported claim |
-|---|---|---|
-| Word overlap (typical RAG citation check) | 14/20 | 3, including the contradiction above |
-| **NLI, deberta-v3-small (used)** | **19/20** | **0** |
+| Checker | Correct | Accepted a wrong claim | Rejected a true claim |
+|---|---|---|---|
+| Word overlap (typical RAG citation check) | 19/27 | 3, including the contradiction above | 5 |
+| NLI deberta-v3-small, threshold 0.8 | 23/27 | 3 (fluent AyurParam paraphrases, e.g. honey + ghee incompatible "because of opposing qualities"; the text says *by dose*) | 1 |
+| **NLI deberta-v3-small, threshold 0.98 (used)** | **23/27** | **0** | 4 |
+
+We chose the strict threshold: a rejected true claim is harmless because the verse itself is quoted instead (§2), while an accepted wrong claim is not.
 
 All claims of an answer are scored in one batch (about 0.5–1 s).
 
@@ -80,7 +83,8 @@ All claims of an answer are scored in one batch (about 0.5–1 s).
 | Right passage in the top 5 (Recall@5) | **0.97** (0.61 with keyword search alone) |
 | Safety cases handled correctly (alert raised, contraindicated advice not shown) | **9/9** |
 | Off-topic questions refused | **5/5** |
-| AyurParam claims removed by verification | ~94% |
+| AyurParam claims removed by verification | 98% |
+| Normal questions answered with verified content (AyurParam's sentences or verbatim quotes) | 30/31 |
 
 These figures come from the pilot set before clinical review; the Phase 2 report will use an expert-reviewed set of about 200 questions.
 

@@ -95,9 +95,11 @@ class Settings:
     # false accepts (xsmall 18/20, base 18/20; word overlap 14/20 and accepted contradictions
     # such as "hot honey is beneficial for a person suffering from heat").
     nli_model_id: str = "cross-encoder/nli-deberta-v3-small"
-    # With nli-deberta-v3-small, supported claims scored > 0.85 and unsupported < 0.03 on the
-    # labelled set; live borderline cases (e.g. an "allergy" claim at 0.55) sit in between.
-    nli_threshold: float = 0.8
+    # 0.8 let through fluent but wrong AyurParam claims scoring 0.91-0.97 (e.g. honey + ghee
+    # incompatible "because of opposing qualities"; the text says by dose). On 27 labelled pairs
+    # (15 real AyurParam claims) 0.98 has the same accuracy as 0.8 (23/27) with 0 false accepts
+    # instead of 3. Rejected true claims are covered by the verbatim quotes.
+    nli_threshold: float = 0.98
     # Attach the best-supporting passage to sentences the model left uncited.
     attribute_uncited: bool = True
 

@@ -46,6 +46,19 @@ PAIRS = [
     ("Lifestyle changes include weight loss, regular exercise, and avoiding sedentary behavior.",
      "SS-CI-11-2-p2", True),
     ("Smoke inhalation is prohibited after taking milk or fish.", "SS-CI-40-9-p2", True),
+    # Real AyurParam claims accepted at threshold 0.8 in the 2026-11-20 evaluation, labelled by
+    # reading the passage (4 were wrong, which led to raising the threshold to 0.98):
+    ("In the context of Pramehapariksha, the pathology of prameha involves the vitiation of kapha dosha "
+     "leading to the accumulation of madhumeha in the body.", "SS-NI-06-3", False),
+    ("Exposure to toxins or harmful substances.", "SS-SA-03-12-p2", False),
+    ("The Chilichimmi fish must never be eaten along with milk.", "SS-SU-20-P11", True),
+    ("The combination of honey and ghee is considered incompatible because they have opposing qualities "
+     "and actions when consumed together.", "CS-SU-26-90", False),
+    ("Yes, it is harmful to take honey when it has been heated or cooked.", "SS-SU-45-P81", True),
+    ("Diseases caused by incompatible foods are treated with emesis (Vamana) and purging (Virechana) using "
+     "substances that pacifies the incompatible substances.", "CS-SU-26-104", True),
+    ("Include herbs and foods with Tikta (bitter) and Katu (pungent) tastes to help reduce excess Kapha and "
+     "improve metabolic function.", "SS-CI-12-3-p1", False),
 ]
 
 
