@@ -24,6 +24,8 @@ class QueryRequest(BaseModel):
     mode: Mode = "clinical"
     patient: PatientContext = Field(default_factory=PatientContext)
     language: Literal["auto", "en", "hi"] = "auto"
+    # CPU-only demo: run AyurParam now even when no precomputed answer exists (slow).
+    live: bool = False
 
 
 class Verse(BaseModel):
@@ -101,3 +103,8 @@ class QueryResponse(BaseModel):
     language: str = "en"
     question_en: str | None = None          # English interpretation of a Hindi question
     answer_translated: str | None = None    # Hindi rendering of the verified English answer
+    # Where AyurParam's text came from: "live" (generated for this request), "cached"
+    # (generated earlier, re-verified now) or "not_run" (verified quotes only).
+    answer_source: Literal["live", "cached", "not_run"] = "not_run"
+    generated_by: str | None = None
+    generated_at: str | None = None

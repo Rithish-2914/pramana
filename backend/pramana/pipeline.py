@@ -67,7 +67,11 @@ DISCLAIMERS = {
 
 NOT_FOUND = "Not found in the indexed classical texts."
 NOT_FOUND_HI = "अनुक्रमित शास्त्रीय ग्रंथों में यह नहीं मिला।"
+NOT_GENERATED = ("No sentence from the passages answered this directly, and AyurParam was not run for this question "
+                 "on the CPU-only demo (choose \"Ask AyurParam live\" to run it; it is slow). "
+                 "The most relevant passages are listed below.")
 SYSTEM_MESSAGES_HI = {
+    "not_generated": "इस प्रश्न के लिए AyurParam नहीं चलाया गया। सबसे प्रासंगिक मूल अंश नीचे दिए गए हैं।",
     "low_retrieval_confidence": NOT_FOUND_HI,
     "no_verified_claims": "AyurParam के उत्तर की पुष्टि शास्त्रीय ग्रंथों से नहीं हो सकी, इसलिए वह नहीं दिखाया गया। "
                           "सबसे प्रासंगिक मूल अंश नीचे दिए गए हैं।",
@@ -92,6 +96,10 @@ class Pipeline:
                                  evidence=self.corpus.evidence)
         self.safety = SafetyGuard(load_rules(settings.safety_rules_path))
         self.llm = llm or build_llm(settings)
+        from .answer_cache import AnswerCache
+
+        self.cache = (AnswerCache(settings.answer_cache_path)
+                      if settings.generation == "cache_first" or settings.answer_cache_write else None)
         self.translator = (NLLBTranslator(cache_dir=str(settings.model_cache_dir))
                            if settings.translator == "nllb" and _have_transformers() else NoTranslator())
 
@@ -107,13 +115,34 @@ class Pipeline:
             **kw,
         )
 
-    def _generate(self, req: QueryRequest, verses: list) -> str:
+    def _generate(self, req: QueryRequest, verses: list) -> tuple[str, dict]:
+        """AyurParam's answer with citations as passage IDs, plus where it came from.
+
+        With GENERATION=cache_first (the CPU-only hosted demo) a precomputed answer is reused;
+        without one, AyurParam runs only if the visitor asked for a live run."""
+        qb = question_block(req)
+        max_new = None
+        if self.s.generation == "cache_first":
+            hit = self.cache.get(req.mode, qb) if self.cache is not None else None
+            if hit is not None:
+                return hit["text"], {"answer_source": "cached", "generated_by": hit.get("generated_by"),
+                                     "generated_at": hit.get("generated_at")}
+            if not req.live:
+                return "NOT_FOUND", {"answer_source": "not_run"}
+            max_new = self.s.live_max_new_tokens
+            verses = verses[: self.s.live_passages]
+        text = normalize_citations(self._model_text(req, verses, max_new), verses)
+        if self.s.answer_cache_write and self.cache is not None:
+            self.cache.put(req.mode, qb, text, [v.id for v in verses], self.llm.name)
+        return text, {"answer_source": "live", "generated_by": self.llm.name}
+
+    def _model_text(self, req: QueryRequest, verses: list, max_new_tokens: int | None) -> str:
         """`single`: one answer over all passages. `per_passage`: AyurParam answers from one
         passage at a time with a short budget; each mini-answer is cited to its passage and
         still goes through verification. A 2.9B model given one short context restates it
         far more often than it improvises."""
         if self.s.generation_mode != "per_passage":
-            return self.llm.generate(system_prompt(req), question_block(req), verses)
+            return self.llm.generate(system_prompt(req), question_block(req), verses, max_new_tokens=max_new_tokens)
         parts = []
         for v in verses[: self.s.per_passage_count]:
             out = self.llm.generate(system_prompt(req), question_block(req), [v],
@@ -209,12 +238,12 @@ class Pipeline:
         hits = [(v, s) for v, s in hits if s >= floor]
         verses = [v for v, _ in hits]
         t0 = time.perf_counter()
-        raw = self._generate(req, verses)
+        raw, gen = self._generate(req, verses)
         t["generate"] = (time.perf_counter() - t0) * 1000
 
         t0 = time.perf_counter()
         claims = [] if raw.strip().upper().startswith("NOT_FOUND") else self.verifier.verify(
-            normalize_citations(raw, verses), {v.id: v for v in verses})
+            raw, {v.id: v for v in verses})
         claims += self._quotes(req, verses)
         a_alerts = self.safety.check_claims(req, claims)   # quotes are safety-checked too
         t["verify_and_safety"] = (time.perf_counter() - t0) * 1000
@@ -237,17 +266,19 @@ class Pipeline:
         abstained = not shown
         reason = None
         if abstained:
-            reason = "blocked_by_safety" if any(c.blocked for c in claims) else "no_verified_claims"
+            reason = ("blocked_by_safety" if any(c.blocked for c in claims)
+                      else "not_generated" if gen["answer_source"] == "not_run" else "no_verified_claims")
             # The model's text failed verification, but retrieval found relevant passages:
             # show those (the classical text itself) instead of a bare "not found".
             citations = [Citation(number=i, score=round(s, 3), reference=v.reference(), verse=v)
                          for i, (v, s) in enumerate(hits[:3], start=1)]
         t["total"] = (time.perf_counter() - start) * 1000
         if abstained and citations:
-            answer = ("AyurParam's answer could not be verified against the classical texts, so it is not shown. "
+            answer = (NOT_GENERATED if reason == "not_generated" else
+                      "AyurParam's answer could not be verified against the classical texts, so it is not shown. "
                       "The most relevant passages are listed below.")
         return self._respond(
-            req, t,
+            req, t, **gen,
             answer=answer or NOT_FOUND,
             abstained=abstained,
             abstain_reason=reason,

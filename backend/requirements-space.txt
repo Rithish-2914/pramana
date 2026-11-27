@@ -1,0 +1,8 @@
+# Hugging Face free CPU Space (Dockerfile at the repo root). Install a CPU build of torch first.
+-r requirements.txt
+transformers>=4.53,<4.54
+accelerate>=1.0
+safetensors>=0.4
+sentencepiece
+huggingface_hub>=0.24
+numpy==2.2.6

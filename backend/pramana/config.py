@@ -48,6 +48,22 @@ class Settings:
     ollama_url: str = "http://localhost:11434"
     ollama_model: str = "ayurparam"
     max_new_tokens: int = 256
+    # dtype for AyurParam when no GPU is present. bfloat16 halves memory (5.8 vs 11.5 GB) and was
+    # faster than float32 on 2 CPU threads (1.1 vs 0.83 tokens/s, measured 2026-11-27).
+    ayurparam_cpu_dtype: str = "bfloat16"
+
+    # "always": run AyurParam for every answerable question (GPU machines).
+    # "cache_first": the free CPU-only hosted demo. AyurParam answers generated earlier on a GPU
+    # are reused (and re-verified live); other questions get verified quotes only, unless the
+    # visitor asks for a live AyurParam run, which is slow on a CPU.
+    generation: str = "always"
+    answer_cache_path: Path = DATA_DIR / "answer_cache" / "ayurparam_answers.jsonl"
+    # Record every AyurParam generation into the cache (scripts/precompute_answers.py).
+    answer_cache_write: bool = False
+    # Token budget for a live run on the CPU demo (~1 token/s on 2 vCPUs).
+    live_max_new_tokens: int = 96
+    # ...and only the top passages: reading a full ~1,900-token prompt alone takes minutes on 2 CPUs.
+    live_passages: int = 2
 
     # A JSONL file or a directory of them. Tests use data/sample/sample_verses.jsonl.
     corpus_path: Path = DATA_DIR / "corpus"
@@ -120,6 +136,12 @@ class Settings:
             ollama_url=_env("OLLAMA_URL", d.ollama_url),
             ollama_model=_env("OLLAMA_MODEL", d.ollama_model),
             max_new_tokens=int(_env("MAX_NEW_TOKENS", str(d.max_new_tokens))),
+            ayurparam_cpu_dtype=_env("AYURPARAM_CPU_DTYPE", d.ayurparam_cpu_dtype).lower(),
+            generation=_env("GENERATION", d.generation).lower(),
+            answer_cache_path=Path(_env("ANSWER_CACHE_PATH", str(d.answer_cache_path))),
+            answer_cache_write=_env_bool("ANSWER_CACHE_WRITE", d.answer_cache_write),
+            live_max_new_tokens=int(_env("LIVE_MAX_NEW_TOKENS", str(d.live_max_new_tokens))),
+            live_passages=int(_env("LIVE_PASSAGES", str(d.live_passages))),
             corpus_path=Path(_env("CORPUS_PATH", str(d.corpus_path))),
             review_path=Path(_env("REVIEW_PATH", str(d.review_path))),
             safety_rules_path=Path(_env("SAFETY_RULES_PATH", str(d.safety_rules_path))),

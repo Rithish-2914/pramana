@@ -36,6 +36,7 @@
   button:disabled { opacity: .6; cursor: wait; }
   .banner { border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; font-size: 13.5px; }
   .banner.warn { background: var(--warn-bg); color: var(--warn); }
+  .banner.info { background: var(--info-bg); color: var(--info); }
   .status { font-size: 12.5px; color: var(--muted); margin-top: 10px; }
   .alert { border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; font-size: 14px; }
   .alert.block, .alert.refer { background: var(--bad-bg); color: var(--bad); }
@@ -86,6 +87,10 @@
 <main>
   <form class="panel" id="form">
     <div id="sysBanner"></div>
+    <div id="examplesRow" hidden>
+      <label for="examples">Prepared questions (AyurParam already run on a GPU)</label>
+      <select id="examples"><option value="">Choose one, or type your own below</option></select>
+    </div>
     <label for="q">Question / case summary (English or हिन्दी)</label>
     <textarea id="q" required>What are the causes of Prameha?</textarea>
     <label for="mode">Mode</label>
@@ -104,6 +109,7 @@
     <label for="meds">Current medications (comma-separated)</label>
     <input id="meds" placeholder="e.g. warfarin, metformin">
     <label class="check"><input type="checkbox" id="preg"> Pregnant</label>
+    <label class="check" id="liveRow" hidden><input type="checkbox" id="live"> Ask AyurParam live if no answer is prepared (slow on this CPU server, about 1–3 min)</label>
     <button id="go" type="submit">Ask</button>
     <div class="status" id="status"></div>
   </form>
@@ -132,6 +138,12 @@ async function loadHealth() {
     if (!h.corpus_all_verified) notes.push("Classical texts not yet <b>clinically verified</b> (OCR and draft translations). Not for clinical use.");
     if (h.safety_rules_unreviewed) notes.push(`${h.safety_rules_unreviewed} of ${h.safety_rules} safety rules not yet clinically reviewed.`);
     if (notes.length) $("sysBanner").innerHTML = `<div class="banner warn">${notes.join("<br>")}</div>`;
+    cpuDemo = h.generation === "cache_first";
+    if (cpuDemo) {
+      $("sysBanner").innerHTML += `<div class="banner info">Free CPU-only demo. AyurParam answers for ${h.precomputed_answers} prepared questions were generated earlier on a GPU; retrieval, verification and safety checks run live on every question. Other questions get verified quotes from the texts, or tick “Ask AyurParam live”.</div>`;
+      $("liveRow").hidden = false;
+      loadExamples();
+    }
     $("status").textContent = `Model: ${h.llm_backend} · ${h.corpus_size} passages · corpus ${h.corpus_version}`;
   } catch { $("status").textContent = "API not reachable."; }
 }
@@ -158,6 +170,10 @@ function render(r) {
     html += "<h2>Answer</h2>";
   }
   html += `<div class="answer">${cite(r.answer)}</div>`;
+  if (r.answer_source === "cached")
+    html += `<div class="status">AyurParam's text for this question was generated in advance on a GPU (${esc(r.generated_at || "")}) and verified against the passages just now.</div>`;
+  else if (r.answer_source === "not_run" && !r.abstained)
+    html += `<div class="status">AyurParam was not run for this question (no prepared answer); only sentences quoted from the texts are shown.</div>`;
   if (r.claims.some((c) => c.source === "quoted" && !c.blocked))
     html += `<div class="status">Sentences in “quotes” are copied word for word from the cited passage; the others were written by AyurParam and verified against it.</div>`;
   if (r.claims.length) {
@@ -198,13 +214,46 @@ $("form").addEventListener("submit", async (e) => {
     },
   };
   try {
-    const res = await fetch("/api/query", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
-    render(await res.json());
+    if (cpuDemo && $("live").checked) {
+      body.live = true;
+      render(await runJob(body));
+    } else {
+      const res = await fetch("/api/query", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(`${res.status} ${await res.text()}`);
+      render(await res.json());
+    }
   } catch (err) {
     $("out").innerHTML = `<div class="alert block">Request failed: ${esc(err.message)}</div>`;
   } finally { $("go").disabled = false; }
 });
+
+let cpuDemo = false;
+
+// A live CPU run takes minutes: submit a job and poll it, showing queue position and time.
+async function runJob(body) {
+  const res = await fetch("/api/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error(`${res.status} ${(await res.json().catch(() => ({}))).detail || ""}`);
+  const { id } = await res.json();
+  for (;;) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const j = await (await fetch(`/api/jobs/${id}`)).json();
+    if (j.status === "done") return j.result;
+    if (j.status === "error") throw new Error(j.error);
+    $("out").innerHTML = j.status === "queued" && j.position > 0
+      ? `<p class="empty">Waiting: ${j.position} question${j.position > 1 ? "s" : ""} ahead of yours (${Math.round(j.elapsed_s)} s)…</p>`
+      : `<p class="empty">AyurParam is writing an answer on the CPU (${Math.round(j.elapsed_s)} s; usually 1–3 min). Retrieval, verification and safety checks follow.</p>`;
+  }
+}
+
+async function loadExamples() {
+  try {
+    const list = await (await fetch("/api/examples")).json();
+    if (!list.length) return;
+    $("examples").innerHTML += list.map((q) => `<option>${esc(q)}</option>`).join("");
+    $("examplesRow").hidden = false;
+    $("examples").addEventListener("change", (e) => { if (e.target.value) { $("q").value = e.target.value; $("mode").value = "clinical"; } });
+  } catch { /* optional */ }
+}
 loadHealth();
 
 // ── Samprapti graph ───────────────────────────────────────────────────────────

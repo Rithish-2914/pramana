@@ -7,6 +7,7 @@ lays out the prompt itself, so it can trim passages to fit its context window.
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Protocol
 
 from .config import Settings
@@ -76,7 +77,8 @@ class TransformersLLM:
             else:
                 kwargs["torch_dtype"] = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
         else:
-            kwargs["torch_dtype"] = torch.float32
+            kwargs["torch_dtype"] = {"bfloat16": torch.bfloat16, "float32": torch.float32}[s.ayurparam_cpu_dtype]
+            self.name = f"transformers:{Path(s.ayurparam_model_id).name}:cpu-{s.ayurparam_cpu_dtype}"
         self.model = AutoModelForCausalLM.from_pretrained(s.ayurparam_model_id, **kwargs)
         self.model.eval()
         import threading

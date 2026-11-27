@@ -228,7 +228,8 @@ NLLB-200 is CC BY-NC 4.0, the same non-commercial restriction as the Charaka e-t
 
 ## 10. Deployment and impact
 
-- **Runs offline after a one-time model download** on a 6 GB laptop GPU. AyurParam (4-bit) and the NLI verifier run on the GPU (AyurParam peaks at 4.9 GiB); query embeddings and NLLB translation run on the CPU. That's a realistic footprint for a clinic or college. A hosted demo needs a similar GPU.
+- **Runs offline after a one-time model download** on a 6 GB laptop GPU. AyurParam (4-bit) and the NLI verifier run on the GPU (AyurParam peaks at 4.9 GiB); query embeddings and NLLB translation run on the CPU. That's a realistic footprint for a clinic or college.
+- **Hosted demo on a free CPU server.** With no GPU budget, the public demo runs on a free Hugging Face CPU Space (2 vCPU, 16 GB RAM). AyurParam in bfloat16 writes about 1.1 tokens/s there (measured on 2 CPU threads: 64 tokens in 58 s; float32 was slower at 0.83 tokens/s), so a full answer would take minutes. The demo therefore reuses AyurParam answers generated in advance on the RTX 3050 for every gold question in each mode. Only the model's raw text is cached; retrieval, NLI verification and the safety rules run live on each request. Other questions get verified quotes, and visitors can ask for a live CPU run (top 2 passages, 96 new tokens; 145 s measured on 2 CPU threads). The page labels every answer as live, prepared in advance, or quotes only. The finale demo runs live on the laptop GPU.
 - **Open core (MIT):** corpus builders, verifier, safety rule format, evaluation harness and labelled verifier pairs, reusable for other Ayurveda AI work.
 - **Service model:** hosted cited answers for Vaidyas and Study Mode for colleges. Commercial use needs licence clearance for the Charaka e-text; the Sushruta corpus is unrestricted.
 

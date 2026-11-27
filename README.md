@@ -37,6 +37,33 @@ py -3.12 -m venv .venv
 ```
 Open http://localhost:8000. On Linux or macOS, use `.venv/bin/python` instead.
 
+## Hosted demo (free CPU Space)
+
+The public demo runs on a free Hugging Face CPU Space (2 vCPU, 16 GB RAM). There AyurParam
+manages only about 1 token/s (bfloat16, measured on 2 CPU threads), so the Space runs with
+`GENERATION=cache_first`:
+
+- AyurParam's answers for the gold questions (in each mode) are generated in advance on a GPU
+  by `backend/scripts/precompute_answers.py` into `data/answer_cache/ayurparam_answers.jsonl`.
+  Only the model's raw text is stored. Retrieval, NLI verification and the safety rules still
+  run live on every request, so a cached sentence is shown only if it verifies now.
+- Other questions get verified quotes from the texts. A visitor can tick "Ask AyurParam live"
+  to run the model on the CPU (top 2 passages, 96 new tokens; 145 s measured on 2 threads;
+  one at a time, through `/api/jobs`). `backend/scripts/run_space_local.ps1` runs the app
+  this way on a laptop.
+- The page labels which of the three happened for every answer.
+
+Deploy (from `backend/`, after committing):
+
+```bash
+.venv/Scripts/python scripts/precompute_answers.py      # on the GPU machine
+huggingface-cli login                                    # your own write token
+.venv/Scripts/python scripts/deploy_space.py <hf-user>/pramana
+```
+
+The Space builds the root `Dockerfile`, which bakes in the pinned AyurParam revision and the
+other models (about 14 GB) so restarts don't download them again.
+
 ## Running AyurParam
 
 Model: [`bharatgenai/AyurParam`](https://huggingface.co/bharatgenai/AyurParam), 2.86B params, custom model code (`trust_remote_code`), weights stored as FP32 (~11.5 GB download). The Hugging Face metadata says Apache-2.0 but the README badge says CC-BY-4.0, so cite both in reports.
