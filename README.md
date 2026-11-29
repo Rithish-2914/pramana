@@ -8,7 +8,7 @@ Our entry to *AyushTech Innovate: National Open Ayurveda AI Challenge* (Techfest
 
 Pramana answers only from the classical texts. Every sentence it shows has been checked against the verse it cites, and fixed safety rules remove or flag unsafe suggestions before anyone reads them.
 
-> **Status: working prototype, under clinical review.** The corpus is the real Sushruta Samhita (Bhishagratna's translation, 171 chapters) and Charaka Samhita (11 chapters, GRETIL), 4,960 passages in all. Our Ayurveda lead is still reviewing the OCR text, the AI-drafted Charaka translations and the 15 safety rules, and the app marks anything unreviewed. It is decision support for qualified practitioners, not for clinical use on its own.
+> **Status: working prototype, not yet clinically reviewed.** The corpus is the real Sushruta Samhita (Bhishagratna's translation, 171 chapters) and Charaka Samhita (11 chapters, GRETIL), 4,960 passages in all. We have checked every claim the system showed, the 149 demo passages (scan errors corrected, Charaka translations read against the Sanskrit) and the 15 safety rules ourselves, with AI assistance; a qualified Ayurveda practitioner has not reviewed them yet, and the app marks everything as unreviewed until one does. It is decision support for qualified practitioners, not for clinical use on its own.
 
 ## Results on our pilot gold set (45 questions)
 
@@ -35,7 +35,7 @@ Details, and what each number does and does not show, are in the [report](docs/t
 
 | Part | File | What it does |
 |---|---|---|
-| Corpus | `backend/pramana/corpus.py` | Loads the verse-level JSONL and applies the expert review sheet; the corpus hash is its version |
+| Corpus | `backend/pramana/corpus.py` | Loads the verse-level JSONL and applies the review sheet (team text corrections, and expert decisions that mark passages verified); the corpus hash is its version |
 | Retrieval | `backend/pramana/retriever.py`, `dense.py` | BM25 with IAST folding, multilingual-e5 embeddings, rank fusion, passages indexed with their chapter titles |
 | Generation | `backend/pramana/llm.py` | AyurParam through Transformers (4-bit on a GPU, bfloat16 on a CPU); a `mock` model for development |
 | Verification | `backend/pramana/verifier.py` | Splits claims, maps citations to passages, NLI cross-encoder `cross-encoder/nli-deberta-v3-small` plus fixed checks |
@@ -123,14 +123,19 @@ Create `pramana/.env` with `LLM_BACKEND=transformers`. When `models/AyurParam/` 
 
 All the claims of one answer are scored together in about half a second to a second on an RTX 3050. We later raised the threshold to 0.98 after reading the claims it let through; the report explains why.
 
-## For the Ayurveda team
+## Review sheets
 
-Start with [docs/AYURVEDA_TEAM_TASKS.md](docs/AYURVEDA_TEAM_TASKS.md). The two review sheets are `data/review/review_sheet.csv` (passages: yes, fix or wrong) and `data/review/claims_for_review.csv` (shown claims: correct or not).
+The review sheets record our check of what the system shows, done with AI assistance (results in Section 6.5 of the report):
+- `data/review/claims_for_review.csv`: every claim shown in the final run, with whether it is faithful to its passage and whether it answers the question.
+- `data/review/review_sheet.csv`: the 149 demo passages, with scan errors corrected (`team_corrected_english`) and notes. The `decision` column (yes, fix or wrong) is left for a qualified Ayurveda reviewer; see [docs/AYURVEDA_TEAM_TASKS.md](docs/AYURVEDA_TEAM_TASKS.md).
+- `data/safety_rules.yaml`: each rule's `team_check` note says whether its cited verse supports it.
+
+`backend/scripts/record_claim_review.py` and `team_check_passages.py` write these checks, so they can be rerun or corrected.
 
 To add more texts:
 1. Fill `data/templates/verses_template.csv` in Excel or Sheets, then convert it with `.venv/Scripts/python scripts/csv_to_jsonl.py ../data/templates/verses.csv ../data/corpus/verses.jsonl` (or write JSONL directly; the schema is `Verse` in `backend/pramana/models.py`).
 2. Record the edition and licence in `data/LINEAGE.md`.
-3. The Ayurveda lead checks each verse and marks it verified.
+3. A qualified Ayurveda reviewer checks each verse against the printed edition and fills in `decision` in the review sheet; only that marks it verified.
 
 ## Roadmap
 

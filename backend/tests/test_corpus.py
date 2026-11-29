@@ -65,3 +65,27 @@ def test_no_page_headers_or_placeholders_in_searchable_text(corpus):
     bad = [v.id for v in corpus.searchable
            if re.search(r"<[A-Za-z][^<>]{1,40}>", v.translation) or "SAMPLE" in v.source_edition]
     assert not bad, bad[:10]
+
+
+def test_team_corrections_fix_text_but_do_not_verify(tmp_path):
+    from pramana.corpus import apply_reviews
+    from pramana.models import Verse
+
+    vs = [Verse(id=i, text_name="T", translation=f"scan {i}") for i in ("A", "B")]
+    sheet = tmp_path / "review.csv"
+    sheet.write_text("id,decision,corrected_english,team_corrected_english\n"
+                     "A,,,clean A\n"
+                     "B,yes,,clean B\n", encoding="utf-8")
+    a, b = apply_reviews(vs, sheet)
+    assert a.translation == "clean A" and not a.verified     # team fix: text only
+    assert b.translation == "scan B" and b.verified          # expert decision wins
+
+
+def test_real_review_sheet_marks_nothing_verified():
+    # The team check fills team_* columns only; `decision` is left for a qualified reviewer.
+    sheet = REAL.parent / "review" / "review_sheet.csv"
+    if not any(REAL.glob("*.jsonl")) or not sheet.exists():
+        pytest.skip("real corpus not built")
+    corpus = load_corpus(REAL, reviews=sheet)
+    assert not any(v.verified for v in corpus.verses)
+    assert "Phena-meha" in corpus.by_id["SS-NI-06-6"].translation

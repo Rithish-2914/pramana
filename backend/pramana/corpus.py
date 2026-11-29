@@ -60,19 +60,26 @@ def _files(path: Path) -> list[Path]:
 
 
 def apply_reviews(verses: list[Verse], path: Path) -> list[Verse]:
-    """Apply the Ayurveda lead's decisions from the review spreadsheet.
+    """Apply the review spreadsheet.
 
-    yes -> verified; fix -> corrected English + verified; wrong -> dropped. Rows with an
-    empty decision are ignored. Unknown ids are ignored (the sheet may cover other files).
+    An expert's `decision`: yes -> verified; fix -> corrected English + verified; wrong -> dropped.
+    Without a decision, the team's `team_corrected_english` (scan errors fixed, read against the
+    Sanskrit) replaces the displayed text but the passage stays unverified: only an expert
+    decision marks it verified. Unknown ids are ignored (the sheet may cover other files).
     """
     import csv
 
     with path.open(encoding="utf-8-sig", newline="") as fh:
-        decisions = {r["id"].strip(): r for r in csv.DictReader(fh) if (r.get("decision") or "").strip()}
+        rows = list(csv.DictReader(fh))
+    decisions = {r["id"].strip(): r for r in rows if (r.get("decision") or "").strip()}
+    team_fixes = {r["id"].strip(): r["team_corrected_english"].strip() for r in rows
+                  if (r.get("team_corrected_english") or "").strip()}
     out = []
     for v in verses:
         d = decisions.get(v.id)
         if d is None:
+            if v.id in team_fixes:
+                v = v.model_copy(update={"translation": team_fixes[v.id]})
             out.append(v)
             continue
         kind = d["decision"].strip().lower()

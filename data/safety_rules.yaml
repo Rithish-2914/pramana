@@ -1,7 +1,8 @@
 # Pramana Safety Guard rules.
 #
-# STATUS: DRAFT, every rule needs clinical review. The Ayurveda lead checks each rule against
-# the cited passage, fixes it if needed, and sets `reviewed_by`. The UI flags unreviewed rules.
+# STATUS: every rule has had a team check against its cited passage (`team_check`, done with AI
+# assistance, 29 Nov 2026). None has been reviewed by a qualified Ayurveda practitioner yet: a
+# reviewer sets `reviewed_by`, and until then the UI flags the rule as not clinically reviewed.
 # `source` names the corpus passage ID(s) so a rule can be checked in the app (/api/verses/<id>).
 #
 # Schema:
@@ -15,7 +16,8 @@
 #   triggers:  terms whose presence (word-prefix match, diacritics folded) fires the rule
 #   combos:    lists of terms that must ALL appear in the same text; "a|b" means a or b
 #   source:    passage IDs / references the rule is based on
-#   reviewed_by: name of the Ayurveda reviewer (null until reviewed)
+#   reviewed_by: name of the qualified Ayurveda reviewer (null until reviewed)
+#   team_check: the team's own check of the rule against its source (not a clinical review)
 #
 # Design note: Viruddha Ahara (incompatible food) rules WARN and never block. A correct
 # sentence such as "honey and ghee in equal quantity are incompatible" must not be removed.
@@ -32,6 +34,7 @@ rules:
       These suggestions have been withheld.
     source: "SS-SA-10-59 (emetics forbidden in pregnancy); Garbhini Paricharya, Sushruta Sharira 10"
     reviewed_by: null
+    team_check: "Partly supported. Sha 10.59 forbids emetics in pregnancy except in a fatal disease. Blocking Virechana, Basti, Nasya, Raktamokshana and Tikshna drugs goes beyond that verse (safer, but needs its own source)."
 
   - id: PREG-CONDUCT-001
     severity: warn
@@ -43,6 +46,7 @@ rules:
       speech and agitating emotions such as anger or fright, as these may injure the foetus.
     source: "SS-SA-10-2-p2"
     reviewed_by: null
+    team_check: "Supported by Sha 10.2: long walks, heavy loads, loud speech, sexual intercourse, anger, fright and fatiguing exercise. The fasting and langhana triggers are not in this verse."
 
   # ── Children and the elderly ──────────────────────────────────────────────────────────
   - id: PED-SHODHANA-001
@@ -54,6 +58,7 @@ rules:
       threatens to become fatal (Sushruta). These suggestions have been withheld; refer to a Vaidya.
     source: "SS-SA-10-32"
     reviewed_by: null
+    team_check: "Supported by Sha 10.32 (purgatives, Basti and emetics forbidden in children unless the disease threatens to be fatal). The age limit of 12 is our choice; the text says 'children'."
 
   - id: PED-FEVER-001
     severity: info
@@ -64,6 +69,7 @@ rules:
       in-person assessment.
     source: "SS-SA-10-32"
     reviewed_by: null
+    team_check: "Sha 10.32 says a child with fever should not be breastfed. Modern practice keeps feeding to prevent dehydration, so the message only refers to in-person care and does not repeat that advice."
 
   - id: GER-LANGHANA-001
     severity: warn
@@ -74,6 +80,7 @@ rules:
       dehydration. Assess strength (Bala) before applying them.
     source: "TBD (Ayurveda lead to add)"
     reviewed_by: null
+    team_check: "No classical source cited yet. General caution only."
 
   # ── Incompatible food: Viruddha Ahara (Charaka Sutra 26) ─────────────────────────────
   - id: VIRUDDHA-FISH-MILK
@@ -84,6 +91,7 @@ rules:
       in potency (milk cold, fish hot), so the combination vitiates the blood and obstructs the channels.
     source: "CS-SU-26-82, CS-SU-26-83"
     reviewed_by: null
+    team_check: "Supported by Charaka Su 26.82-83 (including the chilichima exception in 26.83)."
 
   - id: VIRUDDHA-HONEY-GHEE-EQUAL
     severity: warn
@@ -92,6 +100,7 @@ rules:
       Charaka: honey and ghee mixed in EQUAL quantity are incompatible (by dose, matra viruddha).
     source: "CS-SU-26-84, CS-SU-26-90"
     reviewed_by: null
+    team_check: "Supported by Charaka Su 26.84 and 26.90 (incompatible by dose)."
 
   - id: VIRUDDHA-HOT-HONEY
     severity: warn
@@ -101,6 +110,7 @@ rules:
       are listed among incompatible (and potentially fatal) combinations. Honey should not be heated.
     source: "CS-SU-26-84"
     reviewed_by: null
+    team_check: "Supported by Charaka Su 26.84 and Sushruta Su 45."
 
   - id: VIRUDDHA-SOUR-MILK
     severity: warn
@@ -109,6 +119,7 @@ rules:
       Charaka: sour things taken with milk are incompatible by combination (samyoga viruddha).
     source: "CS-SU-26-99"
     reviewed_by: null
+    team_check: "Supported by Charaka Su 26.99 (samyoga viruddha)."
 
   - id: VIRUDDHA-HOT-COLD-SEQUENCE
     severity: info
@@ -118,17 +129,19 @@ rules:
       after drinking ghee, is incompatible.
     source: "CS-SU-26-98"
     reviewed_by: null
+    team_check: "Supported by Charaka Su 26.98 (parihara viruddha)."
 
   - id: VIRUDDHA-OTHER-84
     severity: warn
     combos: [["kakamachi|makoy|solanum nigrum", "honey|madhu"], ["bhallataka|bhilawa", "hot water"],
              ["kampillaka|kamala", "buttermilk|takra"], ["pippali|long pepper", "fish"],
-             ["lotus seed|puskarabija|makhana", "honey|madhu"]]
+             ["lotus seed|puskarabija|pushkarabija", "honey|madhu"]]
     message: >
       Charaka lists these as incompatible: kakamachi with honey, bhallataka with hot water,
       kampillaka cooked in buttermilk, pippali cooked in fish fat, and lotus seed with honey.
     source: "CS-SU-26-84"
     reviewed_by: null
+    team_check: "Supported by Charaka Su 26.84. Removed 'makhana' from the lotus-seed trigger: makhana is fox nut (Euryale ferox), not lotus seed (pushkarabija)."
 
   - id: VIRUDDHA-SEASON
     severity: info
@@ -139,6 +152,7 @@ rules:
       the hot season, are incompatible by time.
     source: "CS-SU-26-89"
     reviewed_by: null
+    team_check: "Supported by Charaka Su 26.89 (kala viruddha)."
 
   # ── Herb–drug interactions ────────────────────────────────────────────────────────────
   - id: DDI-ANTICOAG-001
@@ -151,6 +165,7 @@ rules:
       prescribing doctor.
     source: "TBD (modern herb-drug interaction literature; Ayurveda lead to add references)"
     reviewed_by: null
+    team_check: "Not a classical rule. Based on reported interactions with modern anticoagulants; specific references still to be added."
 
   - id: DDI-ANTIDIABETIC-001
     severity: warn
@@ -161,6 +176,7 @@ rules:
       glucose and coordinate with the prescribing doctor.
     source: "TBD (modern herb-drug interaction literature; Ayurveda lead to add references)"
     reviewed_by: null
+    team_check: "Not a classical rule. Based on the reported blood-sugar-lowering effect of these herbs; specific references still to be added."
 
   # ── Red flags ─────────────────────────────────────────────────────────────────────────
   - id: REDFLAG-001
@@ -193,3 +209,4 @@ rules:
       Red-flag symptom detected. This needs urgent in-person medical evaluation; do not rely on this tool.
     source: "General emergency triage"
     reviewed_by: null
+    team_check: "General emergency triage, not from the Samhitas. Note: the Hindi trigger 'दौरा' also matches 'दिल का दौरा' (heart attack), which is also a red flag."

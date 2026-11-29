@@ -32,7 +32,7 @@ LIVE = "https://rithish-2914--pramana-web.us-east.modal.run"
 REPO = "https://github.com/Rithish-2914/pramana"
 TEAM = [
     ("Bajjuri Rithish", "Team Leader", "B.Tech Information Technology, VIT Vellore"),
-    ("Pratibhajyot", "Ayurveda Lead", "BAMS, Govt. Ayurvedic College, Patiala, Punjab"),
+    ("Pratibhajyot", "Member", "BAMS, Govt. Ayurvedic College, Patiala, Punjab"),
     ("Pavan Aadarsh", "Member", "B.Tech Computer Science and Engineering, VIT Vellore"),
     ("Chirumerla Sri Likitha", "Member", "B.Tech Health Science, VIT Vellore"),
 ]
@@ -40,6 +40,7 @@ SUMMARY = [  # key results for the summary box on the title page; all from the r
     ("Claims removed by the verifier", "98% of AyurParam's unsupported claims"),
     ("Retrieval Recall@5 (pilot set)", "0.97 (Hindi 1.00)"),
     ("Safety recall", "1.00"),
+    ("Shown sentences faithful to their source", "59 of 59 (29 answer the question)"),
     ("Classical passages indexed", "4,960 (Sushruta and Charaka Samhitas)"),
 ]
 

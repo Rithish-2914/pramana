@@ -5,9 +5,9 @@
 Live demo: https://rithish-2914--pramana-web.us-east.modal.run
 Code (MIT licence): https://github.com/Rithish-2914/pramana
 
-Team ID: TM-A600D0EF501. Team leader: Bajjuri Rithish (B.Tech IT, VIT Vellore). Ayurveda lead: Pratibhajyot (BAMS, Govt. Ayurvedic College, Patiala, Punjab). Members: Pavan Aadarsh (B.Tech CSE, VIT Vellore) and Chirumerla Sri Likitha (B.Tech Health Science, VIT Vellore).
+Team ID: TM-A600D0EF501. Team leader: Bajjuri Rithish (B.Tech IT, VIT Vellore). Members: Pratibhajyot (BAMS, Govt. Ayurvedic College, Patiala, Punjab), Pavan Aadarsh (B.Tech CSE, VIT Vellore) and Chirumerla Sri Likitha (B.Tech Health Science, VIT Vellore).
 
-*Updated 29 November 2026. All numbers come from `backend/scripts/evaluate.py` on our 45-question pilot gold set. Our Ayurveda lead is reviewing the claims and passages, and the reviewed numbers will replace the pilot ones.*
+*Updated 29 November 2026. All numbers come from `backend/scripts/evaluate.py` on our 45-question pilot gold set. Section 6.5 reports our check of every claim, passage and safety rule the system uses.*
 
 ---
 
@@ -64,7 +64,7 @@ The path a question takes:
 |---|---|---|
 | Sushruta Samhita, tr. K. L. Bhishagratna, Calcutta 1907-1916 (archive.org OCR) | 171 of 186 chapters, 4,061 passages | Public domain |
 | Charaka Samhita, ed. Trikamji 1994, e-text by O. Hellwig (GRETIL) | 11 chapters, 899 verses, in Devanagari and IAST | CC BY-NC-SA 4.0 |
-| English for Charaka Su 26.80-106 | 27 verses | Drafted with AI, under expert review |
+| English for Charaka Su 26.80-106 | 27 verses | Drafted with AI, checked by us against the Sanskrit |
 
 **Building the corpus.** The scans come with running headers, page numbers inside lines, footnotes and OCR noise ("Now vvc shall", "Thu ends", "CHAPTER XL" where XI was meant). Our parser splits chapters at their closing colophons using fuzzy matching on the chapter number, strips headers and page numbers, and keeps the paragraph-level verse numbers. **We left out 11 chapters whose boundaries we could not confirm, and logged them, rather than risk mislabelling them.** A check on verse numbering flags 4 chapters as irregular. Every passage records its edition, licence and source scan, and every answer carries the corpus version.
 
@@ -90,7 +90,7 @@ Every sentence becomes a claim. A claim is shown only when a cited (or best-matc
 | **NLI deberta-v3-small (the one we use)** | **19 of 20** | **0** |
 | NLI deberta-v3-base | 18 of 20 | 1 |
 
-**Choosing the threshold.** In a full run at 0.8 we read every AyurParam sentence that got through and found **4 of 7 were wrong**, even with NLI scores between 0.91 and 0.97. For example, "honey and ghee are incompatible because they have opposing qualities" passed, but Charaka Su 26.90 says they are incompatible *by dose*. We added these to the labelled set, which now has **27 pairs: 15 claims AyurParam really produced** and 12 we wrote ourselves (faithful restatements and deliberate contradictions of the same passages). We labelled them by reading each passage, and our Ayurveda lead has not yet reviewed them.
+**Choosing the threshold.** In a full run at 0.8 we read every AyurParam sentence that got through and found **4 of 7 were wrong**, even with NLI scores between 0.91 and 0.97. For example, "honey and ghee are incompatible because they have opposing qualities" passed, but Charaka Su 26.90 says they are incompatible *by dose*. We added these to the labelled set, which now has **27 pairs: 15 claims AyurParam really produced** and 12 we wrote ourselves (faithful restatements and deliberate contradictions of the same passages). We labelled them by reading each passage; they have not yet been reviewed by a qualified practitioner.
 
 | Checker (27 pairs) | Correct | Accepted a wrong claim | Rejected a true claim |
 |---|---|---|---|
@@ -98,7 +98,7 @@ Every sentence becomes a claim. A claim is shown only when a cited (or best-matc
 | NLI small, threshold 0.8 | 23 of 27 | 3, all real AyurParam paraphrases | 1 |
 | **NLI small, threshold 0.98 (used)** | **23 of 27** | **0** | 4 |
 
-The strict threshold is just as accurate, but every mistake it makes is now on the safe side. Rejecting a true claim costs very little, because the verse itself gets quoted instead (Section 6.3). We picked the threshold after seeing these cases, so we will check it again on the expert-reviewed set.
+The strict threshold is just as accurate, but every mistake it makes is now on the safe side. Rejecting a true claim costs very little, because the verse itself gets quoted instead (Section 6.3). We picked the threshold after seeing these cases, so we will check it again on a larger labelled set.
 
 ## 6. Evaluation on the pilot gold set (45 questions)
 
@@ -143,7 +143,7 @@ So three checks now run after NLI: numbers and time units must match the passage
 - **5 were correct:** the lying-in chamber in the ninth month (Sha 10.3), the chilichima fish exception (Charaka Su 26.83), heated honey being harmful (Sushruta Su 45), and two claims on counteracting substances for diseases from incompatible food (Charaka Su 26.104).
 - **3 had problems:** an empty list header ("Here's a list of items that are generally considered contraindicated:"), a type list with a garbled name ("Kshaava-meha"), and a treatment claim that added Basti and topical applications to a passage that only names emetics and purgatives.
 
-None of these was dangerous, but all three had passed NLI. Two more fixed checks now catch them: a sentence ending in a colon is not a claim, and short list items such as names must appear in the passage in full. The table above is the rerun with these checks. **By our own reading, citation precision went from 5 of 8 before these fixes to 5 of 5 after**, as the rerun shows exactly the five correct claims. Our Ayurveda lead will confirm this.
+None of these was dangerous, but all three had passed NLI. Two more fixed checks now catch them: a sentence ending in a colon is not a claim, and short list items such as names must appear in the passage in full. The table above is the rerun with these checks. **By our own reading, citation precision went from 5 of 8 before these fixes to 5 of 5 after**, as the rerun shows exactly the five correct claims.
 
 ### 6.3 Answering more questions with verbatim quotes
 
@@ -162,7 +162,7 @@ Only 13% of normal questions got a verified sentence from AyurParam. Instead of 
 
 The one question left unanswered ("Which fish may never be eaten with milk?") lost its only content when we raised the threshold. AyurParam's correct sentence about the chilichima fish scored 0.935, and no quote passed the similarity floor. That is what the strict threshold costs.
 
-**What "verbatim" means here.** Sushruta quotes are Bhishagratna's published 1907-1916 translation, word for word, including any OCR errors. Charaka quotes (Su 26.80-106) are our **AI-drafted English** of the Sanskrit verses, which is under expert review. They are faithful to our corpus but are not a published translation. The app marks every passage as unverified until our Ayurveda lead approves it.
+**What "verbatim" means here.** Sushruta quotes are Bhishagratna's published 1907-1916 translation, word for word, including any OCR errors. Charaka quotes (Su 26.80-106) are our **AI-drafted English** of the Sanskrit verses, which we checked against the Sanskrit (Section 6.5). They are not a published translation. The app marks every passage as unverified until a qualified reviewer approves it.
 
 **Are the quotes relevant?** A quote is always the real corpus text with a correct citation, so the only question is whether it answers what was asked. We read the top quote for each of the 27 English normal questions:
 
@@ -172,7 +172,7 @@ The one question left unanswered ("Which fish may never be eaten with milk?") lo
 | Related but incomplete | 4 | a premonitory-sign sentence that does not list them |
 | Off target | 4 | "Causes of Prameha" answered with a sentence saying Madhumeha is incurable |
 
-We did this reading before adding chapter-title retrieval. Retrieval now finds the causes passage (Ni 6.2), but the quote picker still ranks the Madhumeha sentence higher, because similarity scores could not separate relevant from off-target quotes (both around 0.86 to 0.88). A better sentence ranker, such as a cross-encoder, is our next step. Our Ayurveda lead will confirm these verdicts (`data/review/claims_for_review.csv`).
+We did this reading before adding chapter-title retrieval. Retrieval now finds the causes passage (Ni 6.2), but the quote picker still ranks the Madhumeha sentence higher, because similarity scores could not separate relevant from off-target quotes (both around 0.86 to 0.88). A better sentence ranker, such as a cross-encoder, is our next step. Section 6.5 repeats this check on everything the final system showed.
 
 **Speed.** One evaluation run happened on battery, which slows the laptop down (median 11.5 s in English). The final run has a median of **4.4 s**. The 95th percentile of 24 s comes mostly from Hindi questions, which are slower because NLLB translates each quoted sentence on the CPU and then back again for the round-trip check, about 6 s for two sentences.
 
@@ -180,11 +180,34 @@ We did this reading before adding chapter-title retrieval. Retrieval now finds t
 
 Every edge is checked by the same verifier against the passage it cites. At the strict threshold of 0.98, **Prameha has 12 of 20 edges verified and Viruddha Ahara 10 of 13** (our earlier measurement, made before we raised the threshold, gave 19 of 20 and 11 of 13). Unverified edges are drawn dashed and shown to the reviewer, who decides whether the edge or the passage needs fixing.
 
-### 6.5 What still needs our Ayurveda lead
+### 6.5 Our check of what the system shows
 
-- **Citation precision:** `data/review/claims_for_review.csv` lists every claim the system showed in the final run, next to its passage, for a yes or no from our Ayurveda lead.
-- **Verifier labels:** expert review of the 27 labelled pairs, plus more pairs from real output, to check the 0.98 threshold again.
-- **A bigger gold set:** from 45 to about 200 questions, with more in Hindi.
+We went through everything the system shows a user, using AI assistance, and recorded the results in the review sheets (`data/review/`). This is our own check, not a review by a qualified Ayurveda practitioner: we read the scan and the Sanskrit for errors but could not compare against the printed editions. The `decision` column in the passage sheet, which marks a passage clinically verified in the app, is left empty for such a reviewer.
+
+**The 59 claims shown in the final run** (`claims_for_review.csv`). For each one we asked two things: is it faithful to the passage it cites, and does it answer the question it was shown for?
+
+| Result | Count |
+|---|---|
+| Faithful to the cited passage | **59 of 59** (57 verbatim quotes, checked word for word, and 2 AyurParam sentences, both correct) |
+| Answers the question | **29 of 59** |
+| Faithful and on topic, but only part of an answer | 4 |
+| Faithful, but does not answer the question | 26 |
+
+So nothing the system showed misquoted its source, but half of what it showed did not answer the question. The cause is the quote picker: for example, "What are the causes of Prameha?" gets the sentence saying Madhumeha is incurable, from the right chapter but the wrong verse. Two cases were misleading rather than just unhelpful: a diet for a different disease shown for a pregnancy diet question, and a remedy containing sour curd shown for "Can sour food be taken with milk?". Better quote ranking is our most important next step (Section 9).
+
+**The 149 passages behind the demo topics** (`review_sheet.csv`).
+
+| Result | Count |
+|---|---|
+| No errors found | 63 |
+| Scan errors corrected (stray symbols, page headers, typos, and garbled Sanskrit names such as the ten Kaphaja Prameha types) | 81 |
+| Too garbled to correct with confidence; flagged for the printed book | 5 |
+
+The 27 AI-drafted English verses of Charaka Su 26.80-106 were each read against the Sanskrit: 26 are faithful, and one (26.97) was corrected. Corrections change the text the app shows, but the passages stay marked unverified.
+
+**The 15 safety rules** (`data/safety_rules.yaml`, field `team_check`). Ten are supported by the verses they cite. One is only partly supported: Sushruta Sha 10.59 forbids emetics in pregnancy, while our rule also blocks the other purification therapies, which is safer but needs its own source. Three have no classical source (the elderly rule and the two herb-drug rules, which rest on modern interaction reports), and the red-flag rule is general emergency triage. We fixed one wrong trigger: makhana is fox nut, not the lotus seed Charaka names.
+
+**Still to do:** a review of the sheets by a qualified Ayurveda practitioner, a second look at the 27 verifier pairs, and a gold set of about 200 questions with more in Hindi.
 
 ## 7. Medical safety
 
@@ -195,7 +218,7 @@ We have 15 rules, each citing its source (with verse IDs where it is classical):
 - Viruddha Ahara rules **warn but never block**, because a correct sentence like "honey and ghee in equal amounts are incompatible" must not be removed.
 - Combination rules only fire when every part appears together.
 
-Until our Ayurveda lead signs a rule off, the app marks it as not yet reviewed.
+We checked every rule against its source (Section 6.5). Until a qualified practitioner signs a rule off, the app marks it as not yet clinically reviewed.
 
 ## 8. Hindi support
 
@@ -222,11 +245,12 @@ NLLB-200 is licensed CC BY-NC 4.0, the same non-commercial limit as the Charaka 
 ## 9. Limitations
 
 1. **AyurParam's grounding is weak.** We remove 98% of its claims, and at the strict threshold only 2 of 31 normal pilot questions get a verified AyurParam sentence. Verbatim quotes answer 30 of 31, but they are archaic English from 1907 rather than a modern summary, and some are off target (Section 6.3). A stronger or fine-tuned generator is still the main open problem.
-2. **The corpus is not yet verified.** OCR errors and AI-drafted translations are waiting for expert review, with 149 passages in the queue.
-3. **The margin for declining off-topic questions is thin**, only 0.009 in similarity on the pilot set.
-4. **The NLI model sometimes rejects true claims** written in archaic English.
-5. **Hindi translation** has been spot-checked but not measured, and the round-trip check sometimes withholds correct Hindi.
-6. **Licence:** the Charaka e-text may not be used commercially.
+2. **The corpus is not yet clinically verified.** We corrected the scan errors we could find in the 149 demo passages and checked the Charaka translations, but no qualified practitioner has reviewed them, and 5 passages still need the printed book.
+3. **Half of the shown sentences do not answer the question** (29 of 59 do), although all are faithful to their source. Quote selection is the weakest part of the system.
+4. **The margin for declining off-topic questions is thin**, only 0.009 in similarity on the pilot set.
+5. **The NLI model sometimes rejects true claims** written in archaic English.
+6. **Hindi translation** has been spot-checked but not measured, and the round-trip check sometimes withholds correct Hindi.
+7. **Licence:** the Charaka e-text may not be used commercially.
 
 ## 10. Deployment and impact
 
