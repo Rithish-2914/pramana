@@ -35,12 +35,20 @@ def get_pipeline() -> Pipeline:
 
 
 _load_error: str | None = None
+_warm = False
 
 
 def _load_in_background() -> None:
-    global _load_error
+    global _load_error, _warm
     try:
-        get_pipeline()
+        p = get_pipeline()
+        # One question end to end, so lazily loaded parts (and CPU caches) are ready before
+        # /api/health reports "ok"; otherwise the first visitor's question takes ~40 s.
+        try:
+            p.run(QueryRequest(question="What are the causes of Prameha?"))
+        except Exception:
+            pass
+        _warm = True
     except Exception as e:  # shown by /api/health instead of a hanging page
         _load_error = f"{type(e).__name__}: {e}"
         raise
@@ -65,7 +73,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 @app.get("/api/health")
 def health() -> dict:
-    if _pipeline is None and os.getenv("BACKGROUND_LOAD", "0") == "1":
+    if (_pipeline is None or not _warm) and os.getenv("BACKGROUND_LOAD", "0") == "1":
         return {"status": "error", "error": _load_error} if _load_error else {"status": "loading"}
     p = get_pipeline()
     return {

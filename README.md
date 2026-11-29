@@ -3,7 +3,7 @@
 **A source-verified Ayurveda clinical copilot built on AyurParam.**
 Submission for *AyushTech Innovate: National Open Ayurveda AI Challenge* (Techfest 2026-27, IIT Bombay × Ministry of Ayush × AIIA).
 
-**Live demo:** https://rithish-2914--pramana-web.us-east.modal.run (free CPU hosting; first load after idle takes ~40 s)
+**Live demo:** https://rithish-2914--pramana-web.us-east.modal.run (free CPU hosting; first load after idle takes about 50 s)
 
 Pramana answers only from classical texts. Every sentence must cite a retrieved verse, every citation is checked, and a rule-based Safety Guard removes contraindicated suggestions before the user sees them.
 
@@ -46,7 +46,7 @@ Open http://localhost:8000. On Linux or macOS, use `.venv/bin/python` instead.
 The public demo runs on [Modal](https://modal.com) within its free monthly credit, on CPU
 (Modal needs a payment method for GPUs), in the prepared-answer mode described below. It
 scales to zero after 10 idle minutes; the next visitor sees a startup message for about
-40 seconds while the models load. `PRAMANA_GPU=L4` runs the full GPU configuration instead on
+50 seconds while the models load. `PRAMANA_GPU=L4` runs the full GPU configuration instead on
 an account with a payment method. From the repo root:
 
 ```bash
