@@ -178,7 +178,7 @@ We did this reading before adding chapter-title retrieval. Retrieval now finds t
 
 ### 6.4 Samprapti graphs
 
-Every edge is checked by the same verifier against the passage it cites: **Prameha has 19 of 20 edges verified, and Viruddha Ahara 11 of 13.** Unverified edges are drawn dashed and shown to the reviewer.
+Every edge is checked by the same verifier against the passage it cites. At the strict threshold of 0.98, **Prameha has 12 of 20 edges verified and Viruddha Ahara 10 of 13** (our earlier measurement, made before we raised the threshold, gave 19 of 20 and 11 of 13). Unverified edges are drawn dashed and shown to the reviewer, who decides whether the edge or the passage needs fixing.
 
 ### 6.5 What still needs our Ayurveda lead
 
@@ -235,7 +235,27 @@ NLLB-200 is licensed CC BY-NC 4.0, the same non-commercial limit as the Charaka 
 - **Open core under the MIT licence:** the corpus builders, the verifier, the safety rule format, the evaluation harness and the labelled verifier pairs can all be reused for other Ayurveda AI work.
 - **How it could be offered:** cited answers for Vaidyas and a Study Mode for colleges. Commercial use would need licence clearance for the Charaka e-text; the Sushruta corpus has no such limit.
 
-## 11. Reproducing our results
+## 11. The web application
+
+The screenshots below are from the live demo, taken on 29 November 2026 with real answers from the deployed server. The page is built for two kinds of reader: a Vaidya who wants the verse behind every sentence, and a student or member of the public who needs plain cautions.
+
+![Figure 1. The home page. The opening section explains in one sentence what Pramana does, and three cards summarise the method: read the Samhitas, check every line, protect the patient.](images/site_home.png)
+
+**Asking a question.** The form keeps the essentials in view: the question, who is asking (Vaidya, student or public, which changes how cautious the answer is), and a switch for pregnancy. Age, season and current medicines sit under "More patient details". First-time visitors can click one of four example questions, including one in Hindi, so they see a full answer without typing.
+
+![Figure 2. An answer to "Why should fish not be eaten with milk?". The Viruddha Ahara caution comes first, then the answer with numbered citations, the list of claims showing which were verified and which were held back, and the source verse in Devanagari with its translation and edition.](images/site_answer.png)
+
+**Reading an answer.** Every answer is laid out in the same order: safety cautions, the answer, how each claim fared, and the sources. Sentences quoted from the text are in quotation marks; anything AyurParam wrote that the verse did not support is listed as held back rather than hidden, so a Vaidya can see exactly what was removed and why.
+
+![Figure 3. The same pipeline with the pregnancy switch on. The pregnancy rule from the Sushruta Samhita is raised, and AyurParam's generic advice (diet plans and herbs that the retrieved verse does not mention) is held back as unsupported.](images/site_safety.png)
+
+![Figure 4. A question asked in Hindi. It is understood as "Why should fish not be eaten with milk?", answered and verified in English, and the verified answer is shown in Hindi after passing the round-trip check.](images/site_hindi.png)
+
+![Figure 5. The Samprapti graph for Prameha, from Nidana through Dosha and Dushya to the Srotas and Purvarupa. Solid links are verified against their verse and dashed links are not; clicking a box shows the verses behind it.](images/site_samprapti.png)
+
+**Designed for the hosted setting.** When the server has been asleep, the page appears within a few seconds and shows a short startup message until the models are ready. Any answer can be shared as a link (for example `?q=What are the causes of Prameha?`), which asks the question as soon as the page opens. The layout works on phones as well as desktops.
+
+## 12. Reproducing our results
 
 ```
 cd backend

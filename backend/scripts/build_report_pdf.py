@@ -113,6 +113,12 @@ tbody tr:last-child td { border-bottom: 0; }
 td.n { white-space: nowrap; }
 .tcap { font: italic 9.5pt "Times New Roman", serif; margin: 0 0 4mm; text-align: left; }
 
+/* screenshots */
+figure { margin: 4mm 0 5mm; page-break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 205mm; border: .5pt solid #000; }
+figcaption { font: italic 9.5pt/1.4 "Times New Roman", serif; margin-top: 2mm; text-align: left; }
+figcaption::first-line { font-style: italic; }
+
 /* the question pipeline */
 .flowbox { border: .75pt solid #000; padding: 3mm 5mm 2mm; margin: 3mm 0 5mm; page-break-inside: avoid; }
 .flowbox .h { font: 700 9.5pt "Times New Roman", serif; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 1.5mm; }
@@ -176,6 +182,13 @@ def body_html(md_text: str) -> str:
         return f'{m.group(0)}<div class="tcap">Table {count[0]}</div>'
 
     html = re.sub(r"</table>", table, html)
+    # Screenshots: Markdown images become numbered figures with the alt text as the caption.
+    def figure(m: re.Match) -> str:
+        alt, src = m.group(1), m.group(2)
+        uri = (SRC.parent / src).resolve().as_uri()
+        return f'<figure><img src="{uri}" alt=""><figcaption>{alt}</figcaption></figure>'
+
+    html = re.sub(r'<p><img alt="([^"]*)" src="([^"]+)"\s*/?></p>', figure, html)
     note = '<div class="note">' + markdown.markdown(note_m.group(1))[3:-4] + "</div>" if note_m else ""
     return note + html
 

@@ -219,6 +219,9 @@
   footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 22px 24px 30px; font-size: 13px; color: var(--muted); }
   footer svg { width: 80px; height: 20px; color: var(--sage); }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+  body.app-only .hero, body.app-only .steps, body.app-only #graphPanel, body.app-only footer { display: none; }
+  body.app-only .sec-title { margin-top: 10px; }
+  body.graph-only .hero, body.graph-only .steps, body.graph-only .sec-title, body.graph-only main, body.graph-only footer { display: none; }
 </style>
 </head>
 <body>
@@ -423,6 +426,25 @@ document.getElementById("form").addEventListener("submit", () => {
   document.getElementById("out").innerHTML = '<div class="brewing"><div><svg viewBox="0 0 24 24"><use href="#ico-leaf"/></svg><b>Reading the Samhitas</b>Checking every line against its verse</div></div>';
   if (innerWidth < 920) document.getElementById("out").scrollIntoView({ behavior: "smooth", block: "start" });
 });
+// Shareable links: ?q=question[&mode=study][&pregnant=1] asks as soon as the server is ready.
+(() => {
+  const qs = new URLSearchParams(location.search);
+  // view=app shows only the question and answer area (used for report screenshots).
+  if (qs.get("view") === "app") document.body.classList.add("app-only");
+  if (qs.get("view") === "graph") document.body.classList.add("graph-only");
+  if (!qs.get("q")) return;
+  document.getElementById("q").value = qs.get("q");
+  document.getElementById("preg").checked = qs.get("pregnant") === "1";
+  const m = document.querySelector(`#modeSeg button[data-v="${qs.get("mode") || "clinical"}"]`);
+  if (m) m.click();
+  const go = document.getElementById("go");
+  const ask = () => {
+    if (go.disabled || !window.healthLoaded) return setTimeout(ask, 400);
+    if (!document.body.classList.contains("app-only")) document.getElementById("ask").scrollIntoView({ block: "start" });
+    go.click();
+  };
+  setTimeout(ask, 300);
+})();
 </script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -447,6 +469,7 @@ async function loadHealth() {
     if (h.safety_rules_unreviewed) notes.push(`${h.safety_rules_unreviewed} of ${h.safety_rules} safety rules not yet clinically reviewed.`);
     if (notes.length) $("sysBanner").innerHTML = `<div class="banner warn">${notes.join("<br>")}</div>`;
     cpuDemo = h.generation === "cache_first";
+    window.healthLoaded = true;
     if (cpuDemo) {
       $("sysBanner").innerHTML += `<div class="banner info">Free CPU-only demo. AyurParam answers for ${h.precomputed_answers} prepared questions were generated earlier on a GPU; retrieval, verification and safety checks run live on every question. Other questions get verified quotes from the texts, or tick “Ask AyurParam live”.</div>`;
       $("liveRow").hidden = false;
@@ -464,7 +487,7 @@ function render(r) {
       `<div class="alert ${a.severity}"><b>${esc(a.severity.toUpperCase())}</b>&nbsp; ${esc(a.message)}
        <small>${esc(a.rule_id)}${a.matched.length ? ", matched: " + esc(a.matched.join(", ")) : ""}${a.reviewed ? "" : ", rule not yet reviewed"}</small></div>`).join("");
   }
-  const cite = (s) => esc(s).replace(/\[(\d+)\]/g, "<sup>[$1]</sup>");
+  const cite = (s) => esc(s).replace(/\[(\d+)\]/g, "<sup>$1</sup>");
   if (r.language === "hi") {
     html += `<div class="status">Question understood as: <i>${esc(r.question_en)}</i></div>`;
     html += "<h2>उत्तर (Hindi)</h2>";
@@ -497,7 +520,7 @@ function render(r) {
   if (r.citations.length) {
     html += "<h2>Sources</h2>" + r.citations.map((c) => {
       const v = c.verse;
-      return `<div class="cite"><div class="ref"><b>[${c.number}]</b>${esc(c.reference)}</div>
+      return `<div class="cite"><div class="ref"><b>${c.number}</b>${esc(c.reference)}</div>
         ${v.sanskrit ? `<div class="sa" lang="sa">${esc(v.sanskrit)}</div>` : ""}
         <div class="tr">${esc(v.translation)}</div>
         <div class="meta">${esc(v.id)}, edition: ${esc(v.source_edition || "not recorded")}, ${v.verified ? "verified" : "UNVERIFIED"}</div></div>`;
