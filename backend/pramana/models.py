@@ -46,7 +46,7 @@ class Verse(BaseModel):
 
     def reference(self) -> str:
         parts = [self.text_name, self.sthana, self.adhyaya, self.verse]
-        return " · ".join(p for p in parts if p)
+        return ", ".join(p for p in parts if p)
 
     def context(self) -> str:
         """Book · section · chapter title, e.g. 'Sushruta Samhita · Chikitsa Sthana · Ch. 11: the medical
