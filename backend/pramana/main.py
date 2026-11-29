@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 import time
 import uuid
@@ -33,9 +34,27 @@ def get_pipeline() -> Pipeline:
     return _pipeline
 
 
+_load_error: str | None = None
+
+
+def _load_in_background() -> None:
+    global _load_error
+    try:
+        get_pipeline()
+    except Exception as e:  # shown by /api/health instead of a hanging page
+        _load_error = f"{type(e).__name__}: {e}"
+        raise
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    get_pipeline()  # load the model at startup, not on the first request
+    # Load the models at startup, not on the first question. With BACKGROUND_LOAD=1 (cloud
+    # deployment that starts on demand) the page is served at once and /api/health reports
+    # "loading" until AyurParam is ready, so the first visitor sees a progress message.
+    if os.getenv("BACKGROUND_LOAD", "0") == "1":
+        threading.Thread(target=_load_in_background, daemon=True).start()
+    else:
+        get_pipeline()
     yield
 
 
@@ -46,6 +65,8 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 @app.get("/api/health")
 def health() -> dict:
+    if _pipeline is None and os.getenv("BACKGROUND_LOAD", "0") == "1":
+        return {"status": "error", "error": _load_error} if _load_error else {"status": "loading"}
     p = get_pipeline()
     return {
         "status": "ok",

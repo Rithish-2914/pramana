@@ -37,10 +37,23 @@ py -3.12 -m venv .venv
 ```
 Open http://localhost:8000. On Linux or macOS, use `.venv/bin/python` instead.
 
-## Hosted demo (free CPU Space)
+## Hosted demo (Modal, free GPU credit)
 
-The public demo runs on a free Hugging Face CPU Space (2 vCPU, 16 GB RAM). There AyurParam
-manages only about 1 token/s (bfloat16, measured on 2 CPU threads), so the Space runs with
+The public demo runs the full app on an NVIDIA L4 at [Modal](https://modal.com), within the
+free monthly credit. It scales to zero after 10 idle minutes; the next visitor sees a startup
+message for about 1 to 2 minutes while the models load. From the repo root:
+
+```bash
+backend/.venv/Scripts/python -m pip install modal
+backend/.venv/Scripts/python -m modal setup                          # log in once
+backend/.venv/Scripts/python -m modal run deploy/modal_app.py::download   # models -> Modal volume, once
+backend/.venv/Scripts/python -m modal deploy deploy/modal_app.py         # prints the public URL
+```
+
+## CPU-only fallback
+
+The public demo runs on a free CPU-only server. There AyurParam manages only about 1 token/s
+(measured on 2 CPU threads), so it runs with
 `GENERATION=cache_first`:
 
 - AyurParam's answers for the gold questions (in each mode) are generated in advance on a GPU
@@ -53,16 +66,19 @@ manages only about 1 token/s (bfloat16, measured on 2 CPU threads), so the Space
   this way on a laptop.
 - The page labels which of the three happened for every answer.
 
-Deploy (from `backend/`, after committing):
+The demo is hosted on an Oracle Cloud "Always Free" Ampere A1 VM (4 ARM cores, 24 GB RAM;
+Hugging Face now needs a paid plan for Docker Spaces). On the VM:
 
 ```bash
-.venv/Scripts/python scripts/precompute_answers.py      # on the GPU machine
-huggingface-cli login                                    # your own write token
-.venv/Scripts/python scripts/deploy_space.py <hf-user>/pramana
+git clone https://github.com/Rithish-2914/pramana && cd pramana
+bash deploy/oracle_setup.sh <public-ip>      # builds the Dockerfile, serves https://<ip>.sslip.io
 ```
 
-The Space builds the root `Dockerfile`, which bakes in the pinned AyurParam revision and the
-other models (about 14 GB) so restarts don't download them again.
+To refresh the prepared answers, run `backend/scripts/precompute_answers.py` on the GPU
+machine, push, then `git pull && bash deploy/oracle_setup.sh <public-ip>` on the VM.
+The root `Dockerfile` bakes in the pinned AyurParam revision and the other models (about
+14 GB) so restarts don't download them again. `backend/scripts/deploy_space.py` deploys the
+same image to a Hugging Face Space instead (PRO account needed).
 
 ## Running AyurParam
 

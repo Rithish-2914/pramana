@@ -24,8 +24,11 @@ HF_MODELS = ["intfloat/multilingual-e5-small", "cross-encoder/nli-deberta-v3-sma
 def download() -> None:
     from huggingface_hub import snapshot_download
 
-    snapshot_download("bharatgenai/AyurParam", revision=AYURPARAM_REVISION,
-                      local_dir=str(ROOT / "models" / "AyurParam"))
+    # AyurParam is a gated repo: it needs an approved Hugging Face login. When the weights were
+    # copied in already (e.g. `modal volume put` from a machine that has them), skip it.
+    if not (ROOT / "models" / "AyurParam" / "config.json").exists():
+        snapshot_download("bharatgenai/AyurParam", revision=AYURPARAM_REVISION,
+                          local_dir=str(ROOT / "models" / "AyurParam"))
     for repo in HF_MODELS:
         snapshot_download(repo, cache_dir=str(ROOT / "models" / "hf"),
                           ignore_patterns=["*.onnx", "onnx/*", "openvino/*", "*.h5", "*.msgpack", "*.ot", "rust_model*"])
