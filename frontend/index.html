@@ -3,198 +3,203 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pramana: Ayurveda answers traced to the verse</title>
+<title>Pramana: Ayurveda answers, verified</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;500&family=Tiro+Devanagari+Sanskrit&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+Devanagari:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --paper: #f3efe6; --sheet: #faf8f2; --ink: #1d1b18; --soft: #4a4640; --muted: #7a7368; --rule: #d9d1c0; --rule2: #c6bca7;
-    --red: #a3301c; --red-bg: #f6e6df; --ok: #2f6440; --ok-bg: #e4ede3; --warn: #8a5d06; --warn-bg: #f4ead3;
-    --info: #2d5470; --info-bg: #e3eaef;
-    --serif: "Newsreader", Georgia, serif; --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
-    --deva: "Tiro Devanagari Sanskrit", "Noto Serif Devanagari", serif;
-    --accent: var(--ink); --accent-ink: var(--sheet); --gold: var(--red); --line: var(--rule); --bg: var(--paper); --panel: var(--sheet);
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1f2328; --soft: #3f454d; --muted: #6b7280; --faint: #9ca3af;
+    --line: #e7e7e4; --line2: #efefec; --hover: #f3f3f1;
+    --green: #1f7a4d; --green-hover: #186640; --green-bg: #edf7f1; --green-line: #cfe9db;
+    --ok: #1f7a4d; --ok-bg: #edf7f1; --warn: #9a5b00; --warn-bg: #fdf5e7; --bad: #b42318; --bad-bg: #fdf0ee;
+    --info: #335f8a; --info-bg: #eff5fb;
+    --accent: var(--green); --accent-ink: #fff; --gold: var(--green);
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; --deva: "Noto Serif Devanagari", serif;
+    --r: 12px; --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 1px 3px rgba(16, 24, 40, .04);
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
-  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--serif); }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 14.5px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
   a { color: inherit; }
-  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 0 24px; }
 
-  /* masthead */
-  .mast { border-bottom: 1px solid var(--ink); }
-  .mast-top { display: flex; justify-content: space-between; align-items: baseline; padding: 22px 0 14px; gap: 20px; flex-wrap: wrap; }
-  .name { display: flex; align-items: baseline; gap: 14px; }
-  .name b { font: 600 30px/1 var(--serif); letter-spacing: .14em; text-transform: uppercase; }
-  .name span { font: 22px/1 var(--deva); color: var(--red); }
-  .mast nav { display: flex; gap: 22px; font: 12.5px var(--mono); text-transform: uppercase; letter-spacing: .06em; }
-  .mast nav a { text-decoration: none; color: var(--soft); border-bottom: 1px solid transparent; }
-  .mast nav a:hover { color: var(--ink); border-color: var(--ink); }
-  .mast-sub { display: flex; justify-content: space-between; gap: 24px; border-top: 1px solid var(--rule2); padding: 9px 0 10px;
-    font: 12px var(--mono); color: var(--muted); letter-spacing: .03em; flex-wrap: wrap; }
-  .intro { max-width: 760px; padding: 34px 0 30px; }
-  .intro p { margin: 0; font: 400 25px/1.4 var(--serif); color: var(--soft); }
-  .intro p b { font-weight: 500; color: var(--ink); }
-  @media (max-width: 600px) { .intro { padding: 22px 0 20px; } .intro p { font-size: 20px; } .answer { font-size: 21px; }
-    .claim { grid-template-columns: 1fr; gap: 2px; } .wrap { padding: 0 18px; } }
+  /* top bar */
+  .top { background: rgba(255, 255, 255, .85); backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--line);
+    position: sticky; top: 0; z-index: 10; }
+  .top .wrap { display: flex; align-items: center; justify-content: space-between; height: 58px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 600; font-size: 15.5px; }
+  .logo i { width: 28px; height: 28px; border-radius: 8px; background: var(--green); color: #fff; display: grid; place-items: center;
+    font: 500 15px/1 var(--deva); font-style: normal; padding-top: 2px; }
+  .logo span { color: var(--faint); font-weight: 400; }
+  .top nav { display: flex; gap: 4px; }
+  .top nav a { text-decoration: none; color: var(--soft); font-size: 13.5px; font-weight: 500; padding: 6px 11px; border-radius: 8px; }
+  .top nav a:hover { background: var(--hover); color: var(--ink); }
+
+  /* page head */
+  .head { padding: 40px 0 26px; }
+  .head h1 { margin: 0; font-size: 28px; line-height: 1.25; font-weight: 600; letter-spacing: -.02em; }
+  .head p { margin: 8px 0 0; color: var(--muted); font-size: 15.5px; max-width: 640px; }
+  .pills { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+  .pills span { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 500; color: var(--soft);
+    background: var(--panel); border: 1px solid var(--line); padding: 4px 10px; border-radius: 99px; }
+  .pills span::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
 
   /* layout */
-  main { display: grid; grid-template-columns: 330px 1fr; gap: 0; border-top: 1px solid var(--ink); margin-bottom: 40px; }
+  main { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; padding-bottom: 28px; }
   @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
-  .panel { background: transparent; }
-  form.panel { padding: 24px 28px 28px 0; border-right: 1px solid var(--rule2); align-self: start; }
-  #out { padding: 24px 0 28px 36px; min-height: 520px; }
-  @media (max-width: 900px) { form.panel { border-right: 0; padding-right: 0; border-bottom: 1px solid var(--rule2); } #out { padding-left: 0; } }
-  .colhead { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); box-shadow: var(--shadow); padding: 20px; }
+  form.panel { position: sticky; top: 76px; }
+  @media (max-width: 900px) { form.panel { position: static; } }
+  #out { min-height: 480px; padding: 24px 26px; }
+  .card-title { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
 
   /* form */
-  label { display: block; font: 500 11px var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin: 18px 0 6px; }
-  textarea, input, select { width: 100%; padding: 8px 0; border: 0; border-bottom: 1px solid var(--rule2); border-radius: 0;
-    background: transparent; color: var(--ink); font: 17px var(--serif); }
-  select { cursor: pointer; }
-  textarea:focus, input:focus, select:focus { outline: none; border-bottom-color: var(--ink); }
-  textarea { min-height: 96px; resize: vertical; font-size: 19px; line-height: 1.4; border: 1px solid var(--rule2); padding: 10px 12px; background: var(--sheet); }
-  textarea:focus { border-color: var(--ink); }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
-  .check { display: flex; gap: 10px; align-items: center; margin-top: 16px; font: 16px var(--serif); text-transform: none; letter-spacing: 0; color: var(--ink); }
-  .check input { width: 15px; height: 15px; accent-color: var(--ink); }
-  button { margin-top: 26px; width: 100%; padding: 13px 16px; border: 1px solid var(--ink); border-radius: 0; cursor: pointer;
-    background: var(--ink); color: var(--sheet); font: 500 13px var(--mono); text-transform: uppercase; letter-spacing: .12em; }
-  button:hover { background: var(--red); border-color: var(--red); }
-  button:disabled { background: transparent; color: var(--muted); border-color: var(--rule2); cursor: wait; }
-  .status { font: 11.5px/1.5 var(--mono); color: var(--muted); margin-top: 14px; }
-  .banner { padding: 10px 0 10px 12px; margin-bottom: 14px; font: 14px/1.45 var(--serif); border-left: 2px solid; }
-  .banner.warn { color: var(--warn); } .banner.info { color: var(--info); }
-  form h2 { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--ink);
-    margin: 30px 0 0; padding-top: 14px; border-top: 1px solid var(--rule2); }
+  label { display: block; font-size: 12.5px; font-weight: 500; color: var(--soft); margin: 14px 0 6px; }
+  textarea, input, select { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 9px; background: #fff;
+    color: var(--ink); font: 14px var(--sans); transition: border-color .15s, box-shadow .15s; }
+  textarea:hover, input:hover, select:hover { border-color: #d6d6d2; }
+  textarea:focus, input:focus, select:focus { outline: none; border-color: var(--green); box-shadow: 0 0 0 3px var(--green-bg); }
+  textarea { min-height: 100px; resize: vertical; font-size: 15px; line-height: 1.5; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .check { display: flex; gap: 9px; align-items: center; margin-top: 12px; font-size: 13.5px; font-weight: 400; color: var(--ink); }
+  .check input { width: 15px; height: 15px; accent-color: var(--green); margin: 0; }
+  button { margin-top: 18px; width: 100%; padding: 10px 14px; border: 0; border-radius: 9px; background: var(--green); color: #fff;
+    font: 500 14px var(--sans); cursor: pointer; transition: background .15s; }
+  button:hover { background: var(--green-hover); }
+  button:disabled { background: #c9d3cd; cursor: wait; }
+  .status { font-size: 12px; color: var(--faint); margin-top: 12px; }
+  .banner { border-radius: 9px; padding: 9px 11px; margin-bottom: 10px; font-size: 12.5px; line-height: 1.5; }
+  .banner.warn { background: var(--warn-bg); color: var(--warn); }
+  .banner.info { background: var(--info-bg); color: var(--info); }
+  form h2 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em;
+    margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--line2); }
 
-  /* answer */
-  #out h2 { font: 500 11.5px var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted);
-    margin: 34px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--rule2); }
+  /* results */
+  #out h2 { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin: 26px 0 10px; }
   #out h2:first-child { margin-top: 0; }
-  .answer { font: 400 26px/1.45 var(--serif); letter-spacing: -.005em; max-width: 34em; }
-  .answer sup { color: var(--red); font: 500 13px var(--mono); margin-left: 2px; }
-  .alert { padding: 12px 0 12px 16px; margin-bottom: 12px; font: 16px/1.5 var(--serif); border-left: 3px solid; }
-  .alert b { font: 500 11.5px var(--mono); letter-spacing: .12em; margin-right: 6px; }
-  .alert.block, .alert.refer { color: var(--red); background: var(--red-bg); }
-  .alert.warn { color: var(--warn); background: var(--warn-bg); }
-  .alert.info { color: var(--info); background: var(--info-bg); }
-  .alert small { display: block; font: 11.5px var(--mono); opacity: .8; margin-top: 6px; }
-  .claim { display: grid; grid-template-columns: 150px 1fr; gap: 16px; padding: 10px 0; border-bottom: 1px dotted var(--rule2); font-size: 16px; color: var(--soft); }
-  .chip { font: 500 10.5px/1.6 var(--mono); text-transform: uppercase; letter-spacing: .06em; height: fit-content; }
-  .chip::before { margin-right: 6px; }
-  .chip.supported { color: var(--ok); } .chip.supported::before { content: "\2713"; }
-  .chip.unverified, .chip.uncited { color: var(--warn); } .chip.unverified::before, .chip.uncited::before { content: "\2715"; }
-  .chip.invalid_citation, .chip.blocked { color: var(--red); } .chip.invalid_citation::before, .chip.blocked::before { content: "\2715"; }
-  .cite { display: grid; grid-template-columns: 48px 1fr; padding: 18px 0; border-bottom: 1px solid var(--rule2); position: relative; }
-  .cite .ref { grid-column: 2; font: 500 12px/1.5 var(--mono); text-transform: uppercase; letter-spacing: .05em; color: var(--soft); }
-  .cite .ref b { position: absolute; margin-left: -48px; font: 400 30px/1 var(--serif); color: var(--red); letter-spacing: 0; }
-  .cite > * { grid-column: 2; }
-  .cite .sa { font: 20px/1.75 var(--deva); margin: 10px 0 8px; color: var(--ink); }
-  .cite .tr { font: italic 17px/1.55 var(--serif); color: var(--soft); }
-  .cite .meta { font: 11px var(--mono); color: var(--muted); margin-top: 10px; }
-  .disclaimer { font: 12px/1.6 var(--mono); color: var(--muted); border-top: 1px solid var(--ink); padding-top: 14px; margin-top: 34px; }
-  .empty { color: var(--muted); font-style: italic; }
+  .answer { font-size: 17px; line-height: 1.65; color: var(--ink); }
+  .answer sup { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 2px; border-radius: 5px; background: var(--green-bg);
+    color: var(--green); font: 600 11px/17px var(--sans); text-align: center; vertical-align: 3px; }
+  .alert { border-radius: 10px; padding: 11px 13px; margin-bottom: 8px; font-size: 13.5px; line-height: 1.5; }
+  .alert b { font-weight: 600; margin-right: 4px; }
+  .alert.block, .alert.refer { background: var(--bad-bg); color: var(--bad); }
+  .alert.warn { background: var(--warn-bg); color: var(--warn); }
+  .alert.info { background: var(--info-bg); color: var(--info); }
+  .alert small { display: block; opacity: .75; margin-top: 4px; font-size: 12px; }
+  .claim { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line2); font-size: 14px; color: var(--soft); }
+  h2 + .claim { border-top: 0; }
+  .chip { flex: none; font-size: 11.5px; font-weight: 500; padding: 2px 8px; border-radius: 6px; white-space: nowrap; margin-top: 1px; }
+  .chip.supported { background: var(--ok-bg); color: var(--ok); }
+  .chip.unverified, .chip.uncited { background: #f2f2f0; color: var(--muted); }
+  .chip.invalid_citation, .chip.blocked { background: var(--bad-bg); color: var(--bad); }
+  .cite { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 10px; }
+  .cite .ref { font-size: 13px; font-weight: 600; } .cite .ref b { display: inline-block; min-width: 20px; padding: 0 6px; margin-right: 8px;
+    border-radius: 6px; background: var(--green-bg); color: var(--green); font-size: 11.5px; line-height: 20px; text-align: center; }
+  .cite .sa { font: 16.5px/1.8 var(--deva); margin: 10px 0 6px; color: var(--ink); }
+  .cite .tr { font-size: 13.5px; color: var(--soft); }
+  .cite .meta { font-size: 11.5px; color: var(--faint); margin-top: 8px; }
+  .disclaimer { font-size: 12px; color: var(--faint); border-top: 1px solid var(--line2); padding-top: 14px; margin-top: 24px; }
+  .empty { color: var(--muted); }
   .loading-dots::after { content: "..."; }
 
-  /* empty state: how to read an answer */
-  .guide { max-width: 560px; }
-  .guide h3 { font: 400 30px/1.2 var(--serif); margin: 0 0 8px; }
-  .guide > p { color: var(--soft); margin: 0 0 26px; }
-  .guide dl { margin: 0; border-top: 1px solid var(--rule2); }
-  .guide dl div { display: grid; grid-template-columns: 54px 1fr; padding: 12px 0; border-bottom: 1px solid var(--rule2); }
-  .guide dt { font: 500 18px var(--mono); color: var(--red); }
-  .guide dt.ok { color: var(--ok); }
-  .guide dd { margin: 0; font-size: 16px; color: var(--soft); }
-  .guide dd b { color: var(--ink); font-weight: 500; }
+  /* empty state */
+  .start { max-width: 460px; margin: 40px auto; text-align: center; }
+  .start .icon { width: 44px; height: 44px; border-radius: 12px; background: var(--green-bg); color: var(--green); display: grid; place-items: center;
+    margin: 0 auto 14px; font: 500 22px/1 var(--deva); padding-top: 3px; }
+  .start h3 { margin: 0; font-size: 17px; font-weight: 600; }
+  .start p { margin: 6px 0 20px; color: var(--muted); }
+  .start .ex { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+  .start .ex button { margin: 0; background: #fff; color: var(--ink); border: 1px solid var(--line); text-align: left; font-weight: 400;
+    padding: 10px 13px; display: flex; justify-content: space-between; align-items: center; }
+  .start .ex button:hover { background: var(--hover); border-color: #d6d6d2; }
+  .start .ex button span { color: var(--faint); font-size: 12px; }
 
   /* graph */
-  #graphPanel { border-top: 1px solid var(--ink); padding: 24px 0 40px; }
-  .graph-head { display: flex; gap: 18px; align-items: baseline; flex-wrap: wrap; }
-  .graph-head h2 { margin: 0; font: 400 28px var(--serif); }
-  .graph-head select { width: auto; font-size: 16px; }
-  .graph-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--rule2); background: var(--sheet); }
+  #graphPanel { padding: 8px 0 40px; }
+  .graph-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .graph-head h2 { margin: 0; font-size: 16px; font-weight: 600; }
+  .graph-head select { width: auto; padding: 6px 10px; font-size: 13px; }
+  .graph-wrap { overflow-x: auto; margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fcfcfb; }
   .graph-wrap svg { display: block; }
-  .g-node rect { fill: var(--sheet); stroke: var(--rule2); stroke-width: 1; rx: 0; cursor: pointer; }
-  .g-node:hover rect { stroke: var(--ink); }
-  .g-node.sel rect { stroke: var(--red); stroke-width: 2; }
-  .g-node text { fill: var(--ink); font: 13px var(--serif); pointer-events: none; }
-  .g-col { fill: var(--muted); font: 500 10px var(--mono); text-transform: uppercase; letter-spacing: .12em; }
-  .g-edge { fill: none; stroke-width: 1.3; }
-  .g-edge.verified { stroke: var(--ink); }
-  .g-edge.unverified, .g-edge.missing_source { stroke: var(--red); stroke-dasharray: 4 4; }
+  .g-node rect { fill: #fff; stroke: var(--line); stroke-width: 1; rx: 8; cursor: pointer; }
+  .g-node:hover rect { stroke: #c9c9c4; }
+  .g-node.sel rect { stroke: var(--green); stroke-width: 2; fill: var(--green-bg); }
+  .g-node text { fill: var(--ink); font: 12px var(--sans); pointer-events: none; }
+  .g-col { fill: var(--muted); font: 600 10.5px var(--sans); text-transform: uppercase; letter-spacing: .05em; }
+  .g-edge { fill: none; stroke-width: 1.4; }
+  .g-edge.verified { stroke: var(--green); }
+  .g-edge.unverified, .g-edge.missing_source { stroke: #d99a3c; stroke-dasharray: 4 4; }
   .g-edge.dim { opacity: .12; }
-  .legend { font: 12px var(--mono); color: var(--muted); }
-  .legend b.v { color: var(--ink); font-weight: 500; } .legend b.u { color: var(--red); font-weight: 500; }
-  .edge-item { border-top: 1px solid var(--rule2); padding: 12px 0; font-size: 16px; }
-  .edge-item .cite { grid-template-columns: 0 1fr; border: 0; padding: 8px 0 0; }
+  .legend { font-size: 12.5px; color: var(--muted); }
+  .legend b.v { color: var(--green); font-weight: 500; } .legend b.u { color: var(--warn); font-weight: 500; }
+  .edge-item { border-top: 1px solid var(--line2); padding: 12px 0; font-size: 14px; }
 
-  footer { border-top: 1px solid var(--ink); }
-  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; padding: 16px 28px 34px;
-    font: 11.5px/1.6 var(--mono); color: var(--muted); }
+  footer .wrap { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 20px 24px 36px;
+    border-top: 1px solid var(--line); font-size: 12px; color: var(--faint); }
+  @media (max-width: 600px) { .logo span { display: none; } .head { padding: 26px 0 18px; } .head h1 { font-size: 23px; } #out { padding: 18px; } }
 </style>
 </head>
 <body>
-<header class="mast">
+<header class="top">
   <div class="wrap">
-    <div class="mast-top">
-      <div class="name"><b>Pramana</b><span>प्रमाण</span></div>
-      <nav>
-        <a href="https://github.com/Rithish-2914/pramana/blob/main/docs/Pramana_Technical_Report.pdf" target="_blank" rel="noopener">Report</a>
-        <a href="https://github.com/Rithish-2914/pramana" target="_blank" rel="noopener">Source</a>
-        <a href="#graphPanel">Samprapti</a>
-      </nav>
-    </div>
-    <div class="mast-sub"><span>Sushruta Samhita / Charaka Samhita / AyurParam</span><span>AyushTech Innovate, Techfest IIT Bombay 2026-27</span></div>
+    <a class="logo" href="/"><i>प्र</i>Pramana <span>/ Ayurveda, verified</span></a>
+    <nav>
+      <a href="#graphPanel">Samprapti</a>
+      <a href="https://github.com/Rithish-2914/pramana/blob/main/docs/Pramana_Technical_Report.pdf" target="_blank" rel="noopener">Report</a>
+      <a href="https://github.com/Rithish-2914/pramana" target="_blank" rel="noopener">GitHub</a>
+    </nav>
   </div>
 </header>
 
 <div class="wrap">
-  <div class="intro"><p>Ask about Ayurveda in English or Hindi. <b>Every sentence you get back has been checked against the verse it cites</b>, and the safety rules of the Samhitas are applied before you read it.</p></div>
+  <div class="head">
+    <h1>Ask the classical texts</h1>
+    <p>Answers from the Sushruta and Charaka Samhitas, written by AyurParam and checked sentence by sentence against the verse they cite.</p>
+    <div class="pills"><span>Every sentence verified</span><span>Safety rules applied</span><span>English and हिन्दी</span><span>4,960 passages</span></div>
+  </div>
 
   <main>
     <form class="panel" id="form">
-      <div class="colhead">Question</div>
       <div id="sysBanner"></div>
       <div id="examplesRow" hidden>
         <label for="examples">Prepared questions</label>
         <select id="examples"><option value="">Choose one, or write your own</option></select>
       </div>
-      <label for="q">Question or case, English or हिन्दी</label>
-      <textarea id="q" required>What are the causes of Prameha?</textarea>
-      <label for="mode">Reader</label>
+      <label for="q">Question</label>
+      <textarea id="q" required placeholder="e.g. What are the causes of Prameha?">What are the causes of Prameha?</textarea>
+      <label for="mode">Mode</label>
       <select id="mode">
-        <option value="clinical">Vaidya (clinical)</option>
-        <option value="study">Student (study)</option>
-        <option value="public">General public</option>
+        <option value="clinical">Clinical, for Vaidyas</option>
+        <option value="study">Study, for students</option>
+        <option value="public">Public wellness</option>
       </select>
-      <h2>Patient</h2>
+      <h2>Patient details</h2>
       <div class="row">
-        <div><label for="age">Age</label><input id="age" type="number" min="0" max="130" placeholder="Not given"></div>
-        <div><label for="season">Ritu</label>
-          <select id="season"><option value="">Not given</option><option>vasanta</option><option>grishma</option><option>varsha</option><option>sharad</option><option>hemanta</option><option>shishira</option></select>
+        <div><label for="age">Age</label><input id="age" type="number" min="0" max="130" placeholder="Optional"></div>
+        <div><label for="season">Season (Ritu)</label>
+          <select id="season"><option value="">Optional</option><option>vasanta</option><option>grishma</option><option>varsha</option><option>sharad</option><option>hemanta</option><option>shishira</option></select>
         </div>
       </div>
       <label for="meds">Current medicines</label>
-      <input id="meds" placeholder="warfarin, metformin">
+      <input id="meds" placeholder="e.g. warfarin, metformin">
       <label class="check"><input type="checkbox" id="preg"> Pregnant</label>
-      <label class="check" id="liveRow" hidden><input type="checkbox" id="live"> Run AyurParam live when no answer is prepared (1 to 3 min on this server)</label>
-      <button id="go" type="submit">Consult the texts</button>
+      <label class="check" id="liveRow" hidden><input type="checkbox" id="live"> Run AyurParam live if no answer is prepared (1 to 3 min)</label>
+      <button id="go" type="submit">Get verified answer</button>
       <div class="status" id="status"></div>
     </form>
 
     <section class="panel" id="out">
-      <div class="guide">
-        <h3>How to read an answer</h3>
-        <p>Pramana shows only what the classical texts support. Each answer comes with its evidence.</p>
-        <dl>
-          <div><dt class="ok">&#10003;</dt><dd><b>Verified.</b> AyurParam wrote it and an entailment model confirmed it against the cited verse.</dd></div>
-          <div><dt>&#8220;&#8221;</dt><dd><b>Quoted.</b> Copied word for word from the passage, so it cannot drift from the text.</dd></div>
-          <div><dt>&#10005;</dt><dd><b>Removed.</b> Not supported by the passage. Listed so you can see what was held back.</dd></div>
-          <div><dt>1</dt><dd><b>Sources.</b> The verse in Devanagari, its translation, and where it sits in the Samhita.</dd></div>
-          <div><dt>!</dt><dd><b>Caution.</b> Pregnancy, children, incompatible foods and drug interactions, applied as fixed rules.</dd></div>
-        </dl>
+      <div class="start">
+        <div class="icon">प्र</div>
+        <h3>Ask a question to get started</h3>
+        <p>You'll see the answer, the verses behind it, and any safety warnings.</p>
+        <div class="ex">
+          <button type="button" data-q="What are the causes of Prameha?">What are the causes of Prameha? <span>Sushruta</span></button>
+          <button type="button" data-q="Why should fish not be eaten with milk?">Why should fish not be eaten with milk? <span>Charaka</span></button>
+          <button type="button" data-q="What is the treatment approach for Prameha?" data-preg="1">Prameha treatment for a pregnant patient <span>Safety</span></button>
+          <button type="button" data-q="प्रमेह के कारण क्या हैं?">प्रमेह के कारण क्या हैं? <span>Hindi</span></button>
+        </div>
       </div>
     </section>
   </main>
@@ -204,22 +209,33 @@
   <div class="wrap">
     <div class="panel">
       <div class="graph-head">
-        <h2>Samprapti</h2>
+        <h2>Samprapti graph</h2>
         <select id="graphSel"></select>
         <span class="legend" id="graphLegend"></span>
       </div>
       <div class="graph-wrap"><svg id="graph" role="img" aria-label="Samprapti graph"></svg></div>
-      <div id="graphDetail" class="status">Select a box to see the verses behind it.</div>
+      <div id="graphDetail" class="status">Click a box to see the verses behind it.</div>
     </div>
   </div>
 </section>
 
 <footer>
   <div class="wrap">
-    <span>Decision support for qualified practitioners. Not medical advice.</span>
-    <span>AyurParam by BharatGen. Sushruta tr. Bhishagratna 1907-16. Charaka via GRETIL.</span>
+    <span>Pramana, AyushTech Innovate, Techfest IIT Bombay 2026-27. Decision support only, not medical advice.</span>
+    <span>Built on AyurParam by BharatGen</span>
   </div>
 </footer>
+<script>
+// Example questions in the empty state: fill the form and ask.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".start .ex button");
+  if (!b) return;
+  document.getElementById("q").value = b.dataset.q;
+  document.getElementById("preg").checked = !!b.dataset.preg;
+  document.getElementById("mode").value = "clinical";
+  document.getElementById("go").click();
+});
+</script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -237,7 +253,7 @@ async function loadHealth() {
       setTimeout(loadHealth, 3000);
       return;
     }
-    if (window.bootStart) { $("go").disabled = false; $("out").innerHTML = `<p class="empty">Ready. Write a question and consult the texts.</p>`; loadGraphs(); }
+    if (window.bootStart) { $("go").disabled = false; $("out").innerHTML = `<p class="empty">Ready. Ask a question to get started.</p>`; loadGraphs(); }
     const notes = [];
     if (!h.corpus_all_verified) notes.push("Classical texts not yet <b>clinically verified</b> (OCR and draft translations). Not for clinical use.");
     if (h.safety_rules_unreviewed) notes.push(`${h.safety_rules_unreviewed} of ${h.safety_rules} safety rules not yet clinically reviewed.`);
