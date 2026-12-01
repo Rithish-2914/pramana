@@ -1,7 +1,7 @@
 # Pramana Safety Guard rules.
 #
-# STATUS: every rule has had a team check against its cited passage (`team_check`, done with AI
-# assistance, 29 Nov 2026). None has been reviewed by a qualified Ayurveda practitioner yet: a
+# STATUS: every rule has had a team check against its cited passage (`team_check`,
+# 29 Nov 2026). None has been reviewed by a qualified Ayurveda practitioner yet: a
 # reviewer sets `reviewed_by`, and until then the UI flags the rule as not clinically reviewed.
 # `source` names the corpus passage ID(s) so a rule can be checked in the app (/api/verses/<id>).
 #

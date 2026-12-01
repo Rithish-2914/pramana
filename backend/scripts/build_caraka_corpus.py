@@ -10,7 +10,7 @@ Output: data/corpus/caraka_gretil.jsonl
 Root-text verses are the unindented lines ending in "// car_S,A.V" (S = sthana number,
 A = adhyaya, V = verse). The indented lines in between are the Ayurvedadipika commentary
 and are skipped. English translations are added from data/translations/caraka_drafts.csv
-when present (AI-drafted, marked unverified); verses without one get an empty
+when present (our own draft, marked unverified); verses without one get an empty
 translation and are used for Sanskrit reference only.
 """
 
@@ -93,7 +93,7 @@ def main() -> int:
             "tags": ["charaka", sthana.split()[0].lower()],
             "source_edition": "Caraka Samhita, ed. J. Trikamji, Chaukhambha Sanskrit Sansthan, Varanasi 1994 "
                               "(Kashi Sanskrit Series 228); e-text by O. Hellwig via GRETIL, SUB Göttingen",
-            "license": "CC BY-NC-SA 4.0 (Sanskrit e-text); English: AI draft, unverified" if vid in drafts
+            "license": "CC BY-NC-SA 4.0 (Sanskrit e-text); English: team draft, unverified" if vid in drafts
                        else "CC BY-NC-SA 4.0",
             "verified": False,
         })

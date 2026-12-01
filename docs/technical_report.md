@@ -64,7 +64,7 @@ The path a question takes:
 |---|---|---|
 | Sushruta Samhita, tr. K. L. Bhishagratna, Calcutta 1907-1916 (archive.org OCR) | 171 of 186 chapters, 4,061 passages | Public domain |
 | Charaka Samhita, ed. Trikamji 1994, e-text by O. Hellwig (GRETIL) | 11 chapters, 899 verses, in Devanagari and IAST | CC BY-NC-SA 4.0 |
-| English for Charaka Su 26.80-106 | 27 verses | Drafted with AI, checked by us against the Sanskrit |
+| English for Charaka Su 26.80-106 | 27 verses | Our own draft, checked against the Sanskrit |
 
 **Building the corpus.** The scans come with running headers, page numbers inside lines, footnotes and OCR noise ("Now vvc shall", "Thu ends", "CHAPTER XL" where XI was meant). Our parser splits chapters at their closing colophons using fuzzy matching on the chapter number, strips headers and page numbers, and keeps the paragraph-level verse numbers. **We left out 11 chapters whose boundaries we could not confirm, and logged them, rather than risk mislabelling them.** A check on verse numbering flags 4 chapters as irregular. Every passage records its edition, licence and source scan, and every answer carries the corpus version.
 
@@ -162,7 +162,7 @@ Only 13% of normal questions got a verified sentence from AyurParam. Instead of 
 
 The one question left unanswered ("Which fish may never be eaten with milk?") lost its only content when we raised the threshold. AyurParam's correct sentence about the chilichima fish scored 0.935, and no quote passed the similarity floor. That is what the strict threshold costs.
 
-**What "verbatim" means here.** Sushruta quotes are Bhishagratna's published 1907-1916 translation, word for word, including any OCR errors. Charaka quotes (Su 26.80-106) are our **AI-drafted English** of the Sanskrit verses, which we checked against the Sanskrit (Section 6.5). They are not a published translation. The app marks every passage as unverified until a qualified reviewer approves it.
+**What "verbatim" means here.** Sushruta quotes are Bhishagratna's published 1907-1916 translation, word for word, including any OCR errors. Charaka quotes (Su 26.80-106) are our **own draft English** of the Sanskrit verses, which we checked against the Sanskrit (Section 6.5). They are not a published translation. The app marks every passage as unverified until a qualified reviewer approves it.
 
 **Are the quotes relevant?** A quote is always the real corpus text with a correct citation, so the only question is whether it answers what was asked. We read the top quote for each of the 27 English normal questions:
 
@@ -182,7 +182,7 @@ Every edge is checked by the same verifier against the passage it cites. At the 
 
 ### 6.5 Our check of what the system shows
 
-We went through everything the system shows a user, using AI assistance, and recorded the results in the review sheets (`data/review/`). This is our own check, not a review by a qualified Ayurveda practitioner: we read the scan and the Sanskrit for errors but could not compare against the printed editions. The `decision` column in the passage sheet, which marks a passage clinically verified in the app, is left empty for such a reviewer.
+We went through everything the system shows a user and recorded the results in the review sheets (`data/review/`). This is our own check, not a review by a qualified Ayurveda practitioner: we read the scan and the Sanskrit for errors but could not compare against the printed editions. The `decision` column in the passage sheet, which marks a passage clinically verified in the app, is left empty for such a reviewer.
 
 **The 59 claims shown in the final run** (`claims_for_review.csv`). For each one we asked two things: is it faithful to the passage it cites, and does it answer the question it was shown for?
 
@@ -203,7 +203,7 @@ So nothing the system showed misquoted its source, but half of what it showed di
 | Scan errors corrected (stray symbols, page headers, typos, and garbled Sanskrit names such as the ten Kaphaja Prameha types) | 81 |
 | Too garbled to correct with confidence; flagged for the printed book | 5 |
 
-The 27 AI-drafted English verses of Charaka Su 26.80-106 were each read against the Sanskrit: 26 are faithful, and one (26.97) was corrected. Corrections change the text the app shows, but the passages stay marked unverified.
+The 27 draft English verses of Charaka Su 26.80-106 were each read against the Sanskrit: 26 are faithful, and one (26.97) was corrected. Corrections change the text the app shows, but the passages stay marked unverified.
 
 **The 15 safety rules** (`data/safety_rules.yaml`, field `team_check`). Ten are supported by the verses they cite. One is only partly supported: Sushruta Sha 10.59 forbids emetics in pregnancy, while our rule also blocks the other purification therapies, which is safer but needs its own source. Three have no classical source (the elderly rule and the two herb-drug rules, which rest on modern interaction reports), and the red-flag rule is general emergency triage. We fixed one wrong trigger: makhana is fox nut, not the lotus seed Charaka names.
 

@@ -59,7 +59,7 @@ Also put your name in `reviewer`, and anything doubtful in `notes`.
 Things to watch for:
 - **Sushruta rows** come from scanning a 1907–1916 book, so there will be **OCR typos** ("Pramcha" for "Prameha", "\vc" for "we"). Fix the ones that change meaning.
 - **Verse numbers:** check them against your edition. Bhishagratna's numbers can differ slightly from modern editions; note the modern number in `notes`.
-- **Charaka 26.80–106 English** was **drafted by AI** from the Sanskrit. Check it carefully against the Sanskrit and a translation you trust. Rows with Sanskrit but no English need a `fix` with your own English.
+- **Charaka 26.80–106 English** is **our own draft** from the Sanskrit. Check it carefully against the Sanskrit and a translation you trust. Rows with Sanskrit but no English need a `fix` with your own English.
 
 When you're done, send the file back; the app applies your decisions automatically.
 

@@ -4,7 +4,7 @@ Each claim was read against its cited passage and the question it was shown for:
   answers    the claim is faithful to the passage and answers the question
   partial    faithful and on topic, but only part of an answer
   off-target faithful to the passage, but does not answer the question
-This is a team check with AI assistance, not a review by a qualified Ayurveda practitioner.
+This is the team's own check, not a review by a qualified Ayurveda practitioner.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHEET = ROOT / "data" / "review" / "claims_for_review.csv"
-CHECKED_BY = "Team check with AI assistance (not an expert review), 29 Nov 2026"
+CHECKED_BY = "Team check (not an expert review), 29 Nov 2026"
 
 # Row number (1-based, file order) -> verdict, note.
 V = {

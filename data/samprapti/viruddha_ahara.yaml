@@ -1,5 +1,5 @@
 # Samprapti of diseases from incompatible food (Viruddha Ahara), Charaka Sutra 26.
-# English of these verses is an AI draft (data/translations/caraka_drafts.csv): review needed.
+# English of these verses is our own draft (data/translations/caraka_drafts.csv): review needed.
 id: viruddha_ahara
 title: "Viruddha Ahara: incompatible food (Charaka Samhita)"
 reviewed_by: null

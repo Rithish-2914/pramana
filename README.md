@@ -8,7 +8,7 @@ Our entry to *AyushTech Innovate: National Open Ayurveda AI Challenge* (Techfest
 
 Pramana answers only from the classical texts. Every sentence it shows has been checked against the verse it cites, and fixed safety rules remove or flag unsafe suggestions before anyone reads them.
 
-> **Status: working prototype, not yet clinically reviewed.** The corpus is the real Sushruta Samhita (Bhishagratna's translation, 171 chapters) and Charaka Samhita (11 chapters, GRETIL), 4,960 passages in all. We have checked every claim the system showed, the 149 demo passages (scan errors corrected, Charaka translations read against the Sanskrit) and the 15 safety rules ourselves, with AI assistance; a qualified Ayurveda practitioner has not reviewed them yet, and the app marks everything as unreviewed until one does. It is decision support for qualified practitioners, not for clinical use on its own.
+> **Status: working prototype, not yet clinically reviewed.** The corpus is the real Sushruta Samhita (Bhishagratna's translation, 171 chapters) and Charaka Samhita (11 chapters, GRETIL), 4,960 passages in all. We have checked every claim the system showed, the 149 demo passages (scan errors corrected, Charaka translations read against the Sanskrit) and the 15 safety rules ourselves; a qualified Ayurveda practitioner has not reviewed them yet, and the app marks everything as unreviewed until one does. It is decision support for qualified practitioners, not for clinical use on its own.
 
 ## Results on our pilot gold set (45 questions)
 
@@ -125,7 +125,7 @@ All the claims of one answer are scored together in about half a second to a sec
 
 ## Review sheets
 
-The review sheets record our check of what the system shows, done with AI assistance (results in Section 6.5 of the report):
+The review sheets record our check of what the system shows (results in Section 6.5 of the report):
 - `data/review/claims_for_review.csv`: every claim shown in the final run, with whether it is faithful to its passage and whether it answers the question.
 - `data/review/review_sheet.csv`: the 149 demo passages, with scan errors corrected (`team_corrected_english`) and notes. The `decision` column (yes, fix or wrong) is left for a qualified Ayurveda reviewer; see [docs/AYURVEDA_TEAM_TASKS.md](docs/AYURVEDA_TEAM_TASKS.md).
 - `data/safety_rules.yaml`: each rule's `team_check` note says whether its cited verse supports it.

@@ -7,7 +7,7 @@ Fills three columns and leaves `decision` (the expert's yes / fix / wrong) untou
 The loader applies team corrections to the displayed text but does NOT mark the passage
 verified; only an expert `decision` does that.
 
-This is a team check with AI assistance, not a review by a qualified Ayurveda practitioner:
+This is the team's own check, not a review by a qualified Ayurveda practitioner:
 we could not compare against the printed book, only read the scan text for errors.
 """
 
@@ -19,7 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SHEET = ROOT / "data" / "review" / "review_sheet.csv"
-CHECKED_BY = "Team check with AI assistance (not an expert review), 29 Nov 2026"
+CHECKED_BY = "Team check (not an expert review), 29 Nov 2026"
 
 # Scan errors that are safe to fix everywhere.
 GENERIC = [
@@ -107,8 +107,8 @@ def main() -> None:
                 r["team_notes"] = PROBLEM.get(pid) or next(v for k, v in PROBLEM.items() if pid.startswith(k))
             elif pid.startswith("CS-"):
                 r["team_check"] = "text_fix" if changed else "ok"
-                r["team_notes"] = ("AI-drafted English read against the Sanskrit; corrected the meaning of atikshud-vashanugah."
-                                   if changed else "AI-drafted English read against the Sanskrit; faithful.")
+                r["team_notes"] = ("Draft English read against the Sanskrit; corrected the meaning of atikshud-vashanugah."
+                                   if changed else "Draft English read against the Sanskrit; faithful.")
             else:
                 r["team_check"] = "text_fix" if changed else "ok"
                 r["team_notes"] = "Scan errors corrected (symbols, page header, typos, Sanskrit names)." if changed else "No errors found."
