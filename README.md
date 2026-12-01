@@ -3,8 +3,13 @@
 **A source-verified Ayurveda copilot built on AyurParam.**
 Our entry to *AyushTech Innovate: National Open Ayurveda AI Challenge* (Techfest 2026-27, IIT Bombay, with the Ministry of Ayush and AIIA).
 
-**Live demo:** https://rithish-2914--pramana-web.us-east.modal.run (free CPU hosting; after a quiet spell the first load takes about 50 s)
-**Technical and clinical report:** [docs/Pramana_Technical_Report.pdf](docs/Pramana_Technical_Report.pdf)
+### Phase 2 submission (Team TM-A600D0EF501)
+
+| Deliverable | Link |
+|---|---|
+| 1. Open-source repository (MIT licence) | This repository: https://github.com/Rithish-2914/pramana |
+| 2. Live hosted app | https://rithish-2914--pramana-web.us-east.modal.run (after a quiet spell the first load takes about 50 s) |
+| 3. Technical and clinical report (PDF) | [docs/Pramana_Technical_Report.pdf](docs/Pramana_Technical_Report.pdf) ([direct download](https://raw.githubusercontent.com/Rithish-2914/pramana/main/docs/Pramana_Technical_Report.pdf)) |
 
 Pramana answers only from the classical texts. Every sentence it shows has been checked against the verse it cites, and fixed safety rules remove or flag unsafe suggestions before anyone reads them.
 
