@@ -282,6 +282,9 @@ class Pipeline:
         t["total"] = (time.perf_counter() - start) * 1000
         if abstained and citations:
             answer = (NOT_GENERATED if reason == "not_generated" else
+                      "The suggestions for this question were withheld by the safety rules for this patient "
+                      "(see the safety notes). The most relevant passages are listed below."
+                      if reason == "blocked_by_safety" else
                       "AyurParam's answer could not be verified against the classical texts, so it is not shown. "
                       "The most relevant passages are listed below.")
         return self._respond(

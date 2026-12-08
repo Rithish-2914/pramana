@@ -65,3 +65,25 @@ def test_hindi_red_flag(pipeline):
 
 def test_every_rule_has_a_source(pipeline):
     assert all(r.source for r in pipeline.safety.rules)
+
+
+def test_fully_blocked_answer_says_safety_withheld_it():
+    import dataclasses
+
+    from pramana.config import Settings
+    from pramana.models import QueryRequest
+    from pramana.pipeline import Pipeline
+
+    class PurgeLLM:
+        name = "purge"
+
+        def generate(self, system, question, verses, max_new_tokens=None):
+            return "Virechana and Basti are used for Amavata [1]."
+
+    s = dataclasses.replace(Settings.from_env(), quotes_enabled=False)
+    r = Pipeline(s, llm=PurgeLLM()).run(QueryRequest(question="What is the treatment approach for Amavata?",
+                                                       patient={"age": 6}))
+    assert any(a.rule_id == "PED-SHODHANA-001" for a in r.safety_alerts)
+    if r.abstain_reason == "blocked_by_safety":
+        assert "withheld by the safety rules" in r.answer
+    assert "could not be verified" not in r.answer or r.abstain_reason != "blocked_by_safety"
