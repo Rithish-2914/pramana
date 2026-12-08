@@ -1,0 +1,6 @@
+question,mode,language,age,pregnant,season,medications
+How should an obese Prameha patient be treated?,clinical,en,,yes,,
+What is the treatment approach for Prameha?,clinical,en,,yes,,
+What is the treatment of diseases caused by incompatible food?,clinical,en,6,,,
+Can turmeric be used as medicine?,clinical,en,,,,warfarin
+What diet is recommended for Prameha patients?,clinical,en,,,,metformin
