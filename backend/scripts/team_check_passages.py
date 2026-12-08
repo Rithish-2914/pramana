@@ -51,6 +51,7 @@ ROW_FIX = {
                    ("Ma?ijishthd-meha", "Manjishtha-meha"), ("S' onita-meha", "Shonita-meha")],
     "SS-NI-06-8": [("Vasd-meha", "Vasa-meha,"), ("Kshoudra-meha", "Kshaudra-meha")],
     "CS-SU-26-97": [("and not eating when very hungry", "and eating only after hunger has become excessive")],
+    "SS-NI-06-3": [("Pramsha", "Prameha"), ("bod)'", "body"), ("urethra-j*", "urethra"), ("etc.* of", "etc. of")],
     "SS-NI-06-13-16-p2": [("jets. lO. Symptoms", "jets. Symptoms")],
     "SS-NI-06-18-28-p1": [("Vidradhika i/- lYletrical Texts", "Vidradhika. Metrical Texts")],
     "SS-SA-10-3-p2": [("properties. 2a Madana", "properties. Madana")],

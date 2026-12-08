@@ -7,7 +7,7 @@ Code (MIT licence): https://github.com/Rithish-2914/pramana
 
 Team ID: TM-A600D0EF501. Team leader: Bajjuri Rithish (B.Tech IT, VIT Vellore). Members: Pratibhajyot (BAMS, Govt. Ayurvedic College, Patiala, Punjab), Pavan Aadarsh (B.Tech CSE, VIT Vellore) and Chirumerla Sri Likitha (B.Tech Health Science, VIT Vellore).
 
-*Updated 29 November 2026. All numbers come from `backend/scripts/evaluate.py` on our 45-question pilot gold set. Section 6.5 reports our check of every claim, passage and safety rule the system uses.*
+*Updated 6 December 2026. All numbers come from `backend/scripts/evaluate.py` on our 45-question pilot gold set. Section 6.5 reports our check of every claim, passage and safety rule the system uses.*
 
 ---
 
@@ -55,7 +55,7 @@ The path a question takes:
 | Safety | YAML rules with triggers, patient conditions and combinations; each rule blocks, warns, refers or informs | `safety.py`, `data/safety_rules.yaml` |
 | Samprapti graph | YAML nodes and edges; each edge is a cited claim, checked by the verifier when it loads | `samprapti.py`, `data/samprapti/` |
 | Hindi | Script detection, NLLB-200 with a term glossary, and a round-trip NLI check; verification stays in English | `language.py` |
-| Verbatim quotes | Sentence splitting with OCR and lead-in filters, e5 similarity to the question, the top 2 sentences from the top 3 passages, switched off in public mode | `extract.py` |
+| Verbatim quotes | Sentence splitting with OCR and lead-in filters; single sentences and consecutive pairs from the top 3 passages, ranked by a cross-encoder and e5 similarity together; a second quote only when it scores close to the first; switched off in public mode | `extract.py` |
 | Expert loop | A review sheet (yes, fix or wrong) applied when the corpus loads | `corpus.py`, `data/review/` |
 
 ## 3. The classical texts and where they come from
@@ -209,6 +209,28 @@ The 27 draft English verses of Charaka Su 26.80-106 were each read against the S
 
 **Still to do:** a review of the sheets by a qualified Ayurveda practitioner, a second look at the 27 verifier pairs, and a gold set of about 200 questions with more in Hindi.
 
+### 6.6 Better quote selection (after the 3 December submission)
+
+The check above showed that quote selection was the weak point, so we replaced it:
+
+- **Two scores instead of one.** Each candidate from the top 3 passages is scored by a cross-encoder (`cross-encoder/ms-marco-MiniLM-L-6-v2`, Apache-2.0), which reads the question and the sentence together, and by the e5 similarity used before. The two scores are standardised and added.
+- **Sentence pairs as well as single sentences.** Explanations often depend on the sentence before them: "Both are sweet ... and strongly block the channels" never mentions fish or milk, so on its own it scored low for "Why should fish not be eaten with milk?". Pairs of consecutive sentences from the same passage are now scored too, and a quote never repeats a sentence already quoted.
+- **A second quote only when it is close.** Most off-target sentences were second quotes, so a second one is shown only when its score is within 0.5 of the first.
+
+We read every quote the new picker chooses for the 31 normal questions (`data/review/quote_review_v2.csv`) and compared it with the same questions under the old picker:
+
+| Quotes for the 31 normal questions | Old picker (e5) | **New picker** |
+|---|---|---|
+| Quotes shown | 53 | **34** |
+| Quotes that answer the question | 27 (51%) | **25 (74%)** |
+| Off-target quotes | 22 (42%) | **7 (21%)** |
+| Misleading quotes | 2 | **0** |
+| Questions with at least one quote that answers | 22 | **23** |
+
+Along the way we tried the cross-encoder alone and a larger reranker (`BAAI/bge-reranker-base`). The cross-encoder alone put a sentence from the expected passage first more often (21 of 27 English questions, against 18 with e5), but when we read its choices it answered the question no more often than e5, because it sometimes preferred a neighbouring verse ("rules of avoidance" for a question on order of eating). The combination fixed those cases, and the larger reranker did no better. One question got worse: for the dose of medicine at one month, the new picker quotes the dose for older children. These choices were made on the same 31 questions they are measured on, so the numbers need confirming on a larger gold set.
+
+Most of the remaining misses are retrieval misses rather than selection misses: the passages that answer "What are the causes of Prameha?" (Ni 6.2), "What diet is recommended?" (Ci 11.4) and "When does incompatible food not cause harm?" (Charaka Su 26.106) are not among the top 3 passages, so no quote picker can choose them.
+
 ## 7. Medical safety
 
 We have 15 rules, each citing its source (with verse IDs where it is classical): the pregnancy Shodhana block (Sushruta Sha 10.59), pregnancy conduct (Sha 10.2), the paediatric Shodhana block (Sha 10.32), the elderly, Viruddha Ahara combinations from Charaka Su 26.82-99 (fish with milk, honey and ghee in equal amounts, hot honey, sour food with milk and others), the season, herb-drug interactions (blood thinners and diabetes medicines), and red flags in English and Hindi.
@@ -246,7 +268,7 @@ NLLB-200 is licensed CC BY-NC 4.0, the same non-commercial limit as the Charaka 
 
 1. **AyurParam's grounding is weak.** We remove 98% of its claims, and at the strict threshold only 2 of 31 normal pilot questions get a verified AyurParam sentence. Verbatim quotes answer 30 of 31, but they are archaic English from 1907 rather than a modern summary, and some are off target (Section 6.3). A stronger or fine-tuned generator is still the main open problem.
 2. **The corpus is not yet clinically verified.** We corrected the scan errors we could find in the 149 demo passages and checked the Charaka translations, but no qualified practitioner has reviewed them, and 5 passages still need the printed book.
-3. **Half of the shown sentences do not answer the question** (29 of 59 do), although all are faithful to their source. Quote selection is the weakest part of the system.
+3. **Not every quote answers the question.** All shown sentences are faithful to their source, but in the submitted run only 29 of 59 answered the question. The new quote picker (Section 6.6) raises this to 25 of 34 quotes and removes the misleading ones; the rest are mostly retrieval misses.
 4. **The margin for declining off-topic questions is thin**, only 0.009 in similarity on the pilot set.
 5. **The NLI model sometimes rejects true claims** written in archaic English.
 6. **Hindi translation** has been spot-checked but not measured, and the round-trip check sometimes withholds correct Hindi.

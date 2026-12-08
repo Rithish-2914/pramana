@@ -84,6 +84,15 @@ class Settings:
     quote_count: int = 2
     quote_passages: int = 3
     quote_min_similarity: float = 0.85
+    # How quotes are ranked: "cross" (a cross-encoder reading question and sentence together,
+    # combined with e5 similarity), "e5" (e5 similarity only, the earlier method), or "auto"
+    # (cross when available). Read by hand on the 31 normal pilot questions, 25 of 34 quotes answered
+    # the question with cross + e5 over sentences and pairs, against 27 of 53 with e5 alone.
+    quote_ranker: str = "auto"
+    quote_reranker_id: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    quote_min_rerank: float = -5.0
+    # A second quote is shown only if its combined score is within this margin of the first.
+    quote_second_margin: float = 0.5
     per_passage_count: int = 3
     per_passage_tokens: int = 96
     # "hybrid" (BM25 + multilingual dense, fused), "bm25", or "auto" (hybrid if transformers is installed).
@@ -155,6 +164,10 @@ class Settings:
             quote_count=int(_env("QUOTE_COUNT", str(d.quote_count))),
             quote_passages=int(_env("QUOTE_PASSAGES", str(d.quote_passages))),
             quote_min_similarity=float(_env("QUOTE_MIN_SIMILARITY", str(d.quote_min_similarity))),
+            quote_ranker=_env("QUOTE_RANKER", d.quote_ranker).lower(),
+            quote_reranker_id=_env("QUOTE_RERANKER_ID", d.quote_reranker_id),
+            quote_min_rerank=float(_env("QUOTE_MIN_RERANK", str(d.quote_min_rerank))),
+            quote_second_margin=float(_env("QUOTE_SECOND_MARGIN", str(d.quote_second_margin))),
             per_passage_count=int(_env("PER_PASSAGE_COUNT", str(d.per_passage_count))),
             per_passage_tokens=int(_env("PER_PASSAGE_TOKENS", str(d.per_passage_tokens))),
             embed_model_id=_env("EMBED_MODEL_ID", d.embed_model_id),

@@ -1,4 +1,4 @@
-"""Build the technical report PDF from docs/technical_report.md.
+﻿"""Build the technical report PDF from docs/technical_report.md.
 
     .venv/Scripts/python scripts/build_report_pdf.py
     -> docs/Pramana_Technical_Report.pdf
@@ -40,7 +40,8 @@ SUMMARY = [  # key results for the summary box on the title page; all from the r
     ("Claims removed by the verifier", "98% of AyurParam's unsupported claims"),
     ("Retrieval Recall@5 (pilot set)", "0.97 (Hindi 1.00)"),
     ("Safety recall", "1.00"),
-    ("Shown sentences faithful to their source", "59 of 59 (29 answer the question)"),
+    ("Shown sentences faithful to their source", "59 of 59"),
+    ("Quotes that answer the question", "74% with the new quote picker (51% before)"),
     ("Classical passages indexed", "4,960 (Sushruta and Charaka Samhitas)"),
 ]
 
@@ -139,7 +140,7 @@ def title_page() -> str:
   <hr class="tp-rule"><hr class="tp-rule thin">
   <div class="tp-kind">Technical and Clinical Report</div>
   <div class="tp-title">PRAMANA</div>
-  <div class="tp-deva">प्रमाण</div>
+  <div class="tp-deva">à¤ªà¥à¤°à¤®à¤¾à¤£</div>
   <div class="tp-sub">A source-verified Ayurveda copilot built on AyurParam, in which every sentence is checked
     against the classical Samhitas before it is shown</div>
   <div class="tp-phase">Phase 2 Submission: Open Repository, Working Prototype and Live Demonstration</div>
@@ -148,7 +149,7 @@ def title_page() -> str:
   <div class="tp-bottom">
     <table class="tp-team"><thead><tr><th>Name</th><th>Role</th><th>Affiliation</th></tr></thead><tbody>{team}</tbody></table>
     <div class="tp-meta">
-      <b>Team ID:</b> TM-A600D0EF501 &nbsp;&nbsp; <b>Date:</b> 29 November 2026<br>
+      <b>Team ID:</b> TM-A600D0EF501 &nbsp;&nbsp; <b>Date:</b> 6 December 2026<br>
       <b>Live demonstration:</b> {LIVE}<br>
       <b>Source code (MIT licence):</b> {REPO}
     </div>

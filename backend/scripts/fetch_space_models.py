@@ -1,4 +1,4 @@
-"""Docker build steps for the hosted demo.
+﻿"""Docker build steps for the hosted demo.
 
     python scripts/fetch_space_models.py download   # models only (no project code needed)
     python scripts/fetch_space_models.py index      # load the pipeline once: embeds the corpus
@@ -18,6 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 AYURPARAM_REVISION = "27c69eeef492bbc9e2c0048fc1e95959ffc0820e"
 HF_MODELS = ["intfloat/multilingual-e5-small", "cross-encoder/nli-deberta-v3-small",
+             "cross-encoder/ms-marco-MiniLM-L-6-v2",
              "facebook/nllb-200-distilled-600M"]
 
 

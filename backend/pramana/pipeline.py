@@ -86,9 +86,16 @@ class Pipeline:
         self.corpus: Corpus = load_corpus(settings.corpus_path, reviews=settings.review_path)
         self.retriever = build_retriever(settings, self.corpus)
         self.retriever_name = type(self.retriever).__name__
-        from .extract import QuoteSelector
+        from .extract import CrossEncoderRanker, QuoteSelector
 
-        self.quotes = QuoteSelector(getattr(self.retriever, "dense", None), min_similarity=settings.quote_min_similarity)
+        ranker = settings.quote_ranker
+        if ranker == "auto":
+            ranker = "cross" if _have_transformers() else "e5"
+        reranker = (CrossEncoderRanker(settings.quote_reranker_id, cache_dir=str(settings.model_cache_dir))
+                    if ranker == "cross" else None)
+        self.quotes = QuoteSelector(getattr(self.retriever, "dense", None), min_similarity=settings.quote_min_similarity,
+                                    reranker=reranker, min_rerank=settings.quote_min_rerank,
+                                    second_margin=settings.quote_second_margin)
         scorer, threshold = build_scorer(settings)
         self.scorer_name = type(scorer).__name__
         self.verifier = Verifier(threshold=threshold, scorer=scorer,

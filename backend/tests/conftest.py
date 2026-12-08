@@ -8,6 +8,7 @@ os.environ["REVIEW_PATH"] = "__no_reviews_in_tests__.csv"
 os.environ["SUPPORT_SCORER"] = "lexical"
 os.environ["RETRIEVER"] = "bm25"
 os.environ["TRANSLATOR"] = "none"
+os.environ["QUOTE_RANKER"] = "e5"  # no reranker download in unit tests (falls back to word overlap)
 # Tests run against the small, stable sample corpus, not the real (growing) one.
 os.environ["CORPUS_PATH"] = str(__import__("pathlib").Path(__file__).resolve().parents[2] / "data" / "sample" / "sample_verses.jsonl")
 
